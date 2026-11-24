@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -31,9 +31,9 @@ var _ auth.Auth[v] = &Token[v]{}
 
 func TestToken(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
-	token := New(s, NewCacheStore[v](s.Cache()), time.Second, 2*time.Second, web.ProblemBadRequest, nil)
+	token := New(s, NewCacheStore[v](s.Cache()), time.Second, 2*time.Second, problems.BadRequest, nil)
 	a.NotNil(token)
 	s.Routers()
 
@@ -53,16 +53,15 @@ func TestToken(t *testing.T) {
 		return token.Refresh(ctx, http.StatusOK)
 	}, token)
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
 	// 未登录
-	servertest.Get(a, "http://localhost:8080/info").
-		Do(nil).
+	ts.Get("/info").
+		Do().
 		Status(http.StatusUnauthorized)
 
-	servertest.Post(a, "http://localhost:8080/login", nil).
-		Do(nil).
+	ts.Post("/login").
+		Do().
 		Status(http.StatusCreated).
 		BodyFunc(func(a *assert.Assertion, body []byte) {
 			resp := &Response{}
@@ -73,16 +72,16 @@ func TestToken(t *testing.T) {
 				Equal(2, resp.RefreshExp)
 
 			// 正常访问
-			servertest.Get(a, "http://localhost:8080/info").
+			ts.Get("/info").
 				Header(header.Authorization, auth.BearerToken(resp.AccessToken)).
-				Do(nil).
+				Do().
 				Status(http.StatusOK).
 				StringBody(`{"ID":"5"}`)
 
 			// 刷新令牌
-			servertest.Post(a, "http://localhost:8080/refresh", nil).
+			ts.Post("/refresh").
 				Header(header.Authorization, auth.BearerToken(resp.RefreshToken)).
-				Do(nil).
+				Do().
 				Status(http.StatusOK).
 				BodyFunc(func(a *assert.Assertion, body []byte) {
 					resp2 := &Response{}
@@ -93,27 +92,27 @@ func TestToken(t *testing.T) {
 						Equal(2, resp2.RefreshExp)
 
 					// 旧的访问令牌已经不能访问
-					servertest.Get(a, "http://localhost:8080/info").
+					ts.Get("/info").
 						Header(header.Authorization, auth.BearerToken(resp.AccessToken)).
-						Do(nil).
+						Do().
 						Status(http.StatusUnauthorized) // token 在 /refresh 中已经被删除
 
 					// 旧的刷新令牌已经不能访问
-					servertest.Post(a, "http://localhost:8080/refresh", nil).
+					ts.Post("/refresh").
 						Header(header.Authorization, auth.BearerToken(resp.RefreshToken)).
-						Do(nil).
+						Do().
 						Status(http.StatusUnauthorized)
 
 					// 采用新的令牌访问
 
-					servertest.Get(a, "http://localhost:8080/info").
+					ts.Get("/info").
 						Header(header.Authorization, auth.BearerToken(resp2.AccessToken)).
-						Do(nil).
+						Do().
 						Status(http.StatusOK)
 
-					servertest.Post(a, "http://localhost:8080/refresh", nil).
+					ts.Post("/refresh").
 						Header(header.Authorization, auth.BearerToken(resp2.RefreshToken)).
-						Do(nil).
+						Do().
 						Status(http.StatusOK).
 						BodyFunc(func(a *assert.Assertion, body []byte) {
 							resp3 := &Response{}
@@ -121,15 +120,15 @@ func TestToken(t *testing.T) {
 
 							// 删除了该用户的登录信息
 
-							servertest.Get(a, "http://localhost:8080/info").
+							ts.Get("/info").
 								Header(header.Authorization, auth.BearerToken(resp3.AccessToken)).
-								Do(nil).
+								Do().
 								Status(http.StatusOK)
 
 							token.Delete(v{ID: "5"})
-							servertest.Get(a, "http://localhost:8080/info").
+							ts.Get("/info").
 								Header(header.Authorization, auth.BearerToken(resp3.AccessToken)).
-								Do(nil).
+								Do().
 								Status(http.StatusUnauthorized)
 						})
 

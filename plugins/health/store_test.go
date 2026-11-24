@@ -7,7 +7,7 @@ package health_test
 import (
 	"testing"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 	"github.com/issue9/webuse/v7/plugins/health"
@@ -16,6 +16,6 @@ import (
 
 func TestCacheStore(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	healthtest.Test(a, health.NewCacheStore(s, "prefix_"))
 }

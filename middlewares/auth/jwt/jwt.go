@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -29,7 +29,7 @@ import (
 	"github.com/issue9/webuse/v7/middlewares/auth/token"
 )
 
-var errSigningMethodNotFound = web.NewLocaleError("not found jwt signing method")
+var errSigningMethodNotFound = web.NewError("not found jwt signing method")
 
 type (
 	SigningMethod = jwt.SigningMethod

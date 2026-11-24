@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -169,13 +169,13 @@ func (role *Role[T]) Allow(res ...string) error {
 	if role.parent == nil {
 		for _, resID := range res { // res 是否真实存在
 			if !role.group.rbac.resourceExists(resID) {
-				return web.NewLocaleError("not found resource %s", resID)
+				return web.NewError("not found resource %s", resID)
 			}
 		}
 	} else {
 		for _, resID := range res {
 			if slices.Index(role.parent.Resources, resID) < 0 {
-				return web.NewLocaleError("not found resource %s", resID)
+				return web.NewError("not found resource %s", resID)
 			}
 		}
 	}
@@ -189,7 +189,7 @@ func (role *Role[T]) Allow(res ...string) error {
 
 		for _, childRes := range child.Resources {
 			if slices.Index(res, childRes) < 0 {
-				return web.NewLocaleError("child role has resource %s can not be deleted", childRes)
+				return web.NewError("child role has resource %s can not be deleted", childRes)
 			}
 		}
 	}
@@ -213,14 +213,14 @@ func (role *Role[T]) Set(name, desc string) error {
 // Del 删除当前角色
 func (role *Role[T]) Del() error {
 	if len(role.Users) > 0 {
-		return web.NewLocaleError("the role %s has users, can not deleted", role.ID)
+		return web.NewError("the role %s has users, can not deleted", role.ID)
 	}
 
 	role.group.rolesMux.RLock()
 	for _, children := range role.group.roles {
 		if children.Parent == role.ID {
 			role.group.rolesMux.RUnlock()
-			return web.NewLocaleError("the role %s has children role, can not deleted", role.ID)
+			return web.NewError("the role %s has children role, can not deleted", role.ID)
 		}
 	}
 	role.group.rolesMux.RUnlock()
@@ -240,7 +240,7 @@ func (role *Role[T]) Link(uid T) error {
 	parent := role.parent
 	for parent != nil {
 		if slices.Index(parent.Users, uid) >= 0 { // 已经存在于父角色
-			return web.NewLocaleError("user %v in the parent role %s", uid, parent.ID)
+			return web.NewError("user %v in the parent role %s", uid, parent.ID)
 		}
 		parent = parent.parent
 	}

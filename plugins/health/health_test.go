@@ -11,9 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
@@ -22,7 +21,7 @@ var _ web.Plugin = &Health{}
 
 func TestHealth(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 	r := s.Routers().New("def", nil)
 
 	// 在应用插件之前添加的路由
@@ -50,14 +49,13 @@ func TestHealth(t *testing.T) {
 	a.Length(plugin.store.All(), 3).
 		Length(plugin.States(), 3)
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
 	state := plugin.store.Get(r.Name(), http.MethodGet, "/")
 	a.Equal(0, state.Count)
 
 	// 第一次访问 GET /
-	servertest.Get(a, "http://localhost:8080/").Query("status", "200").Do(nil).Status(200)
+	ts.Get("/").Query("status", "200").Do().Status(200)
 	time.Sleep(time.Microsecond * 500)
 	state = plugin.store.Get(r.Name(), http.MethodGet, "/")
 	a.Equal(1, state.Count).True(state.Min > 0)
@@ -76,7 +74,7 @@ func TestHealth(t *testing.T) {
 		Length(plugin.States(), 4)
 
 	// 第二次访问 GET /
-	servertest.Get(a, "http://localhost:8080/").Query("status", "500").Do(nil)
+	ts.Get("/").Query("status", "500").Do()
 	time.Sleep(time.Microsecond * 500)
 	state = plugin.store.Get(r.Name(), http.MethodGet, "/")
 	a.Equal(2, state.Count).
@@ -84,13 +82,13 @@ func TestHealth(t *testing.T) {
 		Equal(0, state.UserErrors)
 
 	// 第一次访问 POST /
-	servertest.NewRequest(a, http.MethodPost, "http://localhost:8080/").Query("status", "201").Do(nil)
+	ts.NewRequest(http.MethodPost, "/").Query("status", "201").Do()
 	time.Sleep(time.Microsecond * 500)
 	state = plugin.store.Get(r.Name(), http.MethodPost, "/")
 	a.Equal(1, state.Count)
 
 	// 第一次访问 DELETE /users
-	servertest.Delete(a, "http://localhost:8080/users").Query("status", "401").Do(nil)
+	ts.Delete("/users").Query("status", "401").Do()
 	time.Sleep(time.Microsecond * 500)
 	state = plugin.store.Get(r.Name(), http.MethodDelete, "/users")
 	a.Equal(1, state.Count).

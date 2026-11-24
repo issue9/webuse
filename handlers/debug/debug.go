@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -10,12 +10,13 @@ import (
 	"net/http/pprof"
 	"strings"
 
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 )
 
 // Register 向 r 注册所有以 path 开头的路径作为调试
-func Register(r *web.Router, path string) { r.Get(path+"{name}", New("name", web.ProblemNotFound)) }
+func Register(r *web.Router, path string) { r.Get(path+"{name}", New("name", problems.NotFound)) }
 
 // New 输出调试信息
 //
@@ -24,7 +25,7 @@ func Register(r *web.Router, path string) { r.Get(path+"{name}", New("name", web
 //	r.Get("/test{debug}", New("debug", web.ProblemNotFound))
 //
 // p 所代表的路径包含了前缀的 /。
-func New(name, notExists string) web.HandlerFunc {
+func New(name string, notExists problems.ID) web.HandlerFunc {
 	return func(ctx *web.Context) web.Responser {
 		p, resp := ctx.PathString(name, notExists)
 		if resp != nil {

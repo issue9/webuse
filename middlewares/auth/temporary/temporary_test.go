@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
 	"github.com/issue9/web/openapi"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -24,9 +24,9 @@ var _ auth.Auth[string] = &Temporary[string]{}
 
 func TestTemporary_header(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
-	temp := New[string](s, 3*time.Second, false, "", web.ProblemForbidden, web.ProblemBadRequest)
+	temp := New[string](s, 3*time.Second, false, "", problems.Forbidden, problems.BadRequest)
 	a.NotNil(temp)
 	s.Routers()
 
@@ -44,21 +44,20 @@ func TestTemporary_header(t *testing.T) {
 
 	r.Delete("/login", func(ctx *web.Context) web.Responser {
 		if err := temp.Logout(ctx); err != nil {
-			return ctx.Error(err, "")
+			return ctx.Log(err, problems.Empty)
 		}
 		return web.NoContent()
 	}, temp)
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
 	// 未登录
-	servertest.Get(a, "http://localhost:8080/info").
-		Do(nil).
+	ts.Get("/info").
+		Do().
 		Status(http.StatusForbidden)
 
-	servertest.Post(a, "http://localhost:8080/login", nil).
-		Do(nil).
+	ts.Post("/login").
+		Do().
 		Status(http.StatusCreated).
 		BodyFunc(func(a *assert.Assertion, body []byte) {
 			resp := &Response{}
@@ -67,38 +66,38 @@ func TestTemporary_header(t *testing.T) {
 				Equal(3, resp.Expire)
 
 			// 正常访问
-			servertest.Get(a, "http://localhost:8080/info").
+			ts.Get("/info").
 				Header(header.Authorization, auth.BearerToken(resp.Token)).
-				Do(nil).
+				Do().
 				Status(http.StatusOK).
 				StringBody(`"5"`)
 
 			// 可多次访问
-			servertest.Get(a, "http://localhost:8080/info").
+			ts.Get("/info").
 				Header(header.Authorization, auth.BearerToken(resp.Token)).
-				Do(nil).
+				Do().
 				Status(http.StatusOK).
 				StringBody(`"5"`)
 
 			// 删除令牌
-			servertest.Delete(a, "http://localhost:8080/login").
+			ts.Delete("/login").
 				Header(header.Authorization, auth.BearerToken(resp.Token)).
-				Do(nil).
+				Do().
 				Status(http.StatusNoContent)
 
 			// 不可再次使用
-			servertest.Get(a, "http://localhost:8080/info").
+			ts.Get("/info").
 				Header(header.Authorization, auth.BearerToken(resp.Token)).
-				Do(nil).
+				Do().
 				Status(http.StatusForbidden)
 		})
 }
 
 func TestTemporary_query(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
-	temp := New[string](s, time.Second, true, "token", web.ProblemForbidden, web.ProblemBadRequest)
+	temp := New[string](s, time.Second, true, "token", problems.Forbidden, problems.BadRequest)
 	a.NotNil(temp)
 	s.Routers()
 
@@ -114,16 +113,15 @@ func TestTemporary_query(t *testing.T) {
 		panic("永远不可能达到此处")
 	}, temp)
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
 	// 未登录
-	servertest.Get(a, "http://localhost:8080/info").
-		Do(nil).
+	ts.Get("/info").
+		Do().
 		Status(http.StatusForbidden)
 
-	servertest.Post(a, "http://localhost:8080/login", nil).
-		Do(nil).
+	ts.Post("/login").
+		Do().
 		Status(http.StatusCreated).
 		BodyFunc(func(a *assert.Assertion, body []byte) {
 			resp := &Response{}
@@ -132,33 +130,33 @@ func TestTemporary_query(t *testing.T) {
 				Equal(1, resp.Expire)
 
 			// 非查询参数方式，无法通过验证。
-			servertest.Get(a, "http://localhost:8080/info").
+			ts.Get("/info").
 				Header(header.Authorization, auth.BearerToken(resp.Token)).
-				Do(nil).
+				Do().
 				Status(http.StatusForbidden)
 
 			// 正常访问
-			servertest.Get(a, "http://localhost:8080/info?token="+resp.Token).
-				Do(nil).
+			ts.Get("/info?token=" + resp.Token).
+				Do().
 				Status(http.StatusOK).
 				StringBody(`"5"`)
 
 			// 再次访问，令牌失效
-			servertest.Get(a, "http://localhost:8080/info?token="+resp.Token).
-				Do(nil).
+			ts.Get("/info?token=" + resp.Token).
+				Do().
 				Status(http.StatusForbidden)
 		})
 }
 
 func TestTemporary_SecurityScheme(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 
-	temp := New[string](s, time.Second, true, "", web.ProblemForbidden, web.ProblemBadRequest)
+	temp := New[string](s, time.Second, true, "", problems.Forbidden, problems.BadRequest)
 	ss := temp.SecurityScheme("id", web.Phrase("ss"))
 	a.Equal(ss.Type, openapi.SecuritySchemeTypeHTTP)
 
-	temp = New[string](s, time.Second, true, "token", web.ProblemForbidden, web.ProblemBadRequest)
+	temp = New[string](s, time.Second, true, "token", problems.Forbidden, problems.BadRequest)
 	ss = temp.SecurityScheme("id", web.Phrase("ss"))
 	a.Equal(ss.Type, openapi.SecuritySchemeTypeAPIKey).
 		Equal(ss.In, openapi.InQuery).

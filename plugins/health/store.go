@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -36,7 +36,7 @@ type cacheStore struct {
 // NewCacheStore 基于缓存的存取接口实现
 //
 // NOTE: 缓存是易失性的，不能永久性保存数据。
-func NewCacheStore(srv web.Server, prefix string) Store {
+func NewCacheStore(srv *web.Server, prefix string) Store {
 	c := web.NewCache(prefix, srv.Cache())
 	errlog := srv.Logs().ERROR()
 	if err := c.Set("", []string{}, cache.Forever); err != nil {

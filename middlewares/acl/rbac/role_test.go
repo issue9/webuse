@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/web"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
@@ -16,7 +16,7 @@ import (
 
 func TestRoleGroup_New(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	g, err := rbac.NewRoleGroup("g1", "")
@@ -38,7 +38,7 @@ func TestRoleGroup_New(t *testing.T) {
 
 func TestRole_Allow(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	rg1, err := rbac.NewRoleGroup("g1", "")
@@ -46,7 +46,7 @@ func TestRole_Allow(t *testing.T) {
 
 	r1, err := rg1.NewRole("r1", "r1 desc", "")
 	a.NotError(err).NotNil(r1).Nil(r1.parent)
-	a.Equal(r1.Allow("not-exists"), web.NewLocaleError("not found resource %s", "not-exists")).
+	a.Equal(r1.Allow("not-exists"), web.NewError("not found resource %s", "not-exists")).
 		Empty(r1.Resources)
 
 	res11 := joinID("res1", "1")
@@ -68,15 +68,15 @@ func TestRole_Allow(t *testing.T) {
 		NotError(r2.Allow(res11))
 
 	// 子角色还有 res1_1
-	a.Equal(r1.Allow(res12), web.NewLocaleError("child role has resource %s can not be deleted", res11))
-	a.NotError(r2.Allow())                                                       // 清空 r2 的资源
-	a.NotError(r1.Allow(res12))                                                  // 现在可以改变 r1 的资源
-	a.Equal(r2.Allow(res11), web.NewLocaleError("not found resource %s", res11)) // 父类 r1 不拥有 res11
+	a.Equal(r1.Allow(res12), web.NewError("child role has resource %s can not be deleted", res11))
+	a.NotError(r2.Allow())                                                 // 清空 r2 的资源
+	a.NotError(r1.Allow(res12))                                            // 现在可以改变 r1 的资源
+	a.Equal(r2.Allow(res11), web.NewError("not found resource %s", res11)) // 父类 r1 不拥有 res11
 }
 
 func TestRole_Del(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	rg1, err := rbac.NewRoleGroup("g1", "")
@@ -88,8 +88,8 @@ func TestRole_Del(t *testing.T) {
 	a.NotError(err).NotNil(r2).Equal(r2.parent, r1)
 	r2.Users = []string{"1"}
 
-	a.Equal(r1.Del(), web.NewLocaleError("the role %s has children role, can not deleted", r1.ID))
-	a.Equal(r2.Del(), web.NewLocaleError("the role %s has users, can not deleted", r2.ID))
+	a.Equal(r1.Del(), web.NewError("the role %s has children role, can not deleted", r1.ID))
+	a.Equal(r2.Del(), web.NewError("the role %s has users, can not deleted", r2.ID))
 
 	r2.Users = []string{}
 	a.NotError(r2.Del()).
@@ -98,7 +98,7 @@ func TestRole_Del(t *testing.T) {
 
 func TestRole_Link(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	rg1, err := rbac.NewRoleGroup("g1", "")
@@ -118,13 +118,13 @@ func TestRole_Link(t *testing.T) {
 	r2, err := rg1.NewRole("r2", "r2 desc", r1.ID)
 	a.NotError(err).NotNil(r1).
 		Equal(r2.parent, r1).
-		Equal(r2.Link("user2"), web.NewLocaleError("user %v in the parent role %s", "user2", r1.ID)).
+		Equal(r2.Link("user2"), web.NewError("user %v in the parent role %s", "user2", r1.ID)).
 		NotError(r2.Link("user1")) // user1 已经在上面 Unlink
 }
 
 func TestRole_Set(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	rg1, err := rbac.NewRoleGroup("g1", "")
@@ -141,7 +141,7 @@ func TestRole_Set(t *testing.T) {
 
 func TestRole_Descendants(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	rg1, err := rbac.NewRoleGroup("g1", "")

@@ -2,23 +2,22 @@
 //
 // SPDX-License-Identifier: MIT
 
-package mimetype
+package mediatype
 
 import (
 	"net/http"
 	"testing"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
 
 func TestMimetype(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	next := func(ctx *web.Context) web.Responser {
 		return web.Created(nil, "")
@@ -27,27 +26,26 @@ func TestMimetype(t *testing.T) {
 	router := s.Routers().New("def", nil)
 	router.Any("/test", next, New("application/json", "application/cbor"))
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.Accept, header.JSON).
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 
-	servertest.Post(a, "http://localhost:8080/test", nil).
+	ts.Post("/test").
 		Header(header.Accept, header.JSON+";charset=utf-8").
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 
-	servertest.Patch(a, "http://localhost:8080/test", nil).
+	ts.Patch("/test").
 		Header(header.Accept, header.Javascript+";charset=utf-8").
-		Do(nil).
+		Do().
 		Status(http.StatusNotAcceptable)
 
-	servertest.NewRequest(a, http.MethodOptions, "http://localhost:8080/test").
+	ts.NewRequest(http.MethodOptions, "/test").
 		Header(header.Accept, header.JSON+";charset=utf-8").
-		Do(nil).
+		Do().
 		Status(http.StatusOK).
 		Header(header.Accept, header.JSON)
 }

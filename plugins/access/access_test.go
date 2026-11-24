@@ -9,17 +9,15 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
 
 func TestAccess(t *testing.T) {
 	a := assert.New(t, false)
-	srv := testserver.New(a)
-	defer servertest.Run(a, srv)()
+	srv, ts := testserver.New(a)
 	defer srv.Close(0)
 
 	w := bytes.Buffer{}
@@ -35,7 +33,7 @@ func TestAccess(t *testing.T) {
 	})
 
 	a.Zero(w.Len())
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).Status(http.StatusCreated)
+	ts.Get("/test").Do().Status(http.StatusCreated)
 	a.True(w.Len() > 0)
 	<-wait
 }

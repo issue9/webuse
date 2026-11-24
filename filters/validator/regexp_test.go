@@ -7,7 +7,7 @@ package validator
 import (
 	"testing"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 )
 
 func TestCNPhone(t *testing.T) {

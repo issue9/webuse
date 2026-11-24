@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -13,6 +13,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/middlewares/auth/token"
 )
@@ -71,14 +72,14 @@ func NewSigner(expired, refresh time.Duration, br token.BuildResponseFunc) *Sign
 func (s *Signer) Render(ctx *web.Context, status int, accessClaims Claims) web.Responser {
 	accessToken, err := s.Sign(accessClaims)
 	if err != nil {
-		return ctx.Error(err, "")
+		return ctx.Log(err, problems.Empty)
 	}
 
 	var refreshToken string
 	if s.refresh > 0 {
 		refreshToken, err = s.Sign(accessClaims.BuildRefresh(accessToken, ctx))
 		if err != nil {
-			return ctx.Error(err, "")
+			return ctx.Log(err, problems.Empty)
 		}
 	}
 

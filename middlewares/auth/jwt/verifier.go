@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -11,8 +11,9 @@ import (
 	"slices"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/mauth"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -83,7 +84,7 @@ func (j *Verifier[T]) Middleware(next web.HandlerFunc, method, _, _ string) web.
 	return func(ctx *web.Context) web.Responser {
 		token := auth.GetBearerToken(ctx, header.Authorization)
 		if token == "" || j.blocker.TokenIsBlocked(token) {
-			return ctx.Problem(web.ProblemUnauthorized)
+			return ctx.Problem(problems.Unauthorized)
 		}
 
 		claims, resp := j.parseClaims(ctx, token)
@@ -94,14 +95,14 @@ func (j *Verifier[T]) Middleware(next web.HandlerFunc, method, _, _ string) web.
 		// NOTE: parseClaims 中已经对 NBF 等必要字段进行判断
 
 		if j.blocker.ClaimsIsBlocked(claims) {
-			return ctx.Problem(web.ProblemUnauthorized)
+			return ctx.Problem(problems.Unauthorized)
 		}
 
 		if baseToken := claims.BaseToken(); baseToken != "" { // token 为刷新令牌
 			// 如果关联的访问令牌已经被主动丢弃，比如客户端主动退出了当前的登录等操作，
 			// 那么由该访问令牌生成的刷新令牌也将失效果。
 			if j.blocker.TokenIsBlocked(baseToken) {
-				return ctx.Problem(web.ProblemForbidden)
+				return ctx.Problem(problems.Forbidden)
 			}
 
 			if err := j.blocker.BlockToken(token, true); err != nil {
@@ -122,7 +123,7 @@ func (j *Verifier[T]) parseClaims(ctx *web.Context, token string) (T, web.Respon
 	t, err := jwt.ParseWithClaims(token, j.claimsBuilder(), j.keyFunc)
 	if err != nil || !t.Valid {
 		var zero T
-		return zero, ctx.Problem(web.ProblemUnauthorized)
+		return zero, ctx.Problem(problems.Unauthorized)
 	}
 	return t.Claims.(T), nil
 }

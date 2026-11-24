@@ -6,19 +6,19 @@ package systat
 
 import (
 	"bytes"
-	"net/http"
 	"os"
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/events"
 	"github.com/issue9/logs/v7"
 	"github.com/issue9/web"
-	"github.com/issue9/web/mimetype/nop"
-	"github.com/issue9/web/mimetype/sse"
+	"github.com/issue9/web/negotiation"
+	"github.com/issue9/web/negotiation/codecs"
+	"github.com/issue9/web/negotiation/codecs/sse"
 	"github.com/issue9/web/server"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/web/startuptest"
 	"golang.org/x/text/language"
 )
 
@@ -26,15 +26,15 @@ var _ events.Subscriber[*Stats] = &service{}
 
 func TestSystat(t *testing.T) {
 	a := assert.New(t, false)
+	ts := startuptest.NewTestServerStartup(a)
+	mt := codecs.NewMediaType(codecs.NewNOP(), sse.Mimetype, "", "", negotiation.PatchKindNone)
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
-		Language:   language.SimplifiedChinese,
-		HTTPServer: &http.Server{Addr: ":8080"},
-		Codec:      web.NewCodec().AddMimetype(sse.Mimetype, nop.Marshal, nop.Unmarshal, "", false, false),
-		Logs:       logs.New(logs.NewTermHandler(os.Stderr, nil), logs.WithLevels(logs.AllLevels()...)),
+		Startup:     ts,
+		Negotiation: negotiation.New[*web.Context](language.SimplifiedChinese, nil).AddMediaType(mt),
+		Logs:        logs.New(logs.NewTermHandler(os.Stderr, nil), logs.WithLevels(logs.AllLevels()...)),
 	})
 	a.NotError(err).NotNil(s)
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
 	sub := Init(s, time.Second, 10)

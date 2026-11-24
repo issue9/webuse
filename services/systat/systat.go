@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024-2025 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -26,7 +26,7 @@ type service struct {
 //
 // dur 为监视数据的频率；
 // size 缓存监控数据的数量；
-func Init(s web.Server, dur time.Duration, size int) events.Subscriber[*Stats] {
+func Init(s *web.Server, dur time.Duration, size int) events.Subscriber[*Stats] {
 	srv := &service{
 		events: events.New[*Stats](),
 		ring:   ring.New(size),
@@ -47,7 +47,7 @@ func Init(s web.Server, dur time.Duration, size int) events.Subscriber[*Stats] {
 	}
 
 	// 此时 events.Len 必然为空，没必要将 true 传递给 imm。
-	s.Services().AddTicker(web.Phrase("monitor system stat"), job, dur, false, true)
+	s.Services().AddTicker(web.Phrase("monitor system stat"), job, dur, false)
 
 	return srv
 }

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -26,15 +26,15 @@ func New(dur, interval time.Duration, percent float64) web.Plugin {
 		panic("percent 必须介于 [0,100]")
 	}
 
-	return web.PluginFunc(func(s web.Server) {
+	return web.PluginFunc(func(s *web.Server) {
 		s.Services().AddTicker(web.Phrase("enable compression base on cpu used"), func(time.Time) error {
 			if vals, err := cpu.Percent(interval, false); err != nil {
 				s.Logs().ERROR().Error(err)
 			} else {
-				s.SetCompress(vals[0] < percent)
+				s.Negotiation().SetCompress(vals[0] < percent)
 			}
 
 			return nil
-		}, dur, true, false)
+		}, dur, true)
 	})
 }

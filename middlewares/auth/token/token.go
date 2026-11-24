@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -10,10 +10,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/rands/v3"
 	"github.com/issue9/web"
 	"github.com/issue9/web/openapi"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/mauth"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -32,14 +33,14 @@ const tokenContext tokenType = 0
 //
 // T 为每次登录之后需要与令牌关联的数据，在登录失效之前，[Store] 将一直保留该数据，不会再次访问数据系统。
 type Token[T UserData] struct {
-	s     web.Server
+	s     *web.Server
 	rands *rands.Rands[byte]
 	store Store[T]
 	br    BuildResponseFunc
 
 	accessExp, refreshExp       time.Duration
 	accessExpInt, refreshExpInt int
-	invalidTokenProblemID       string
+	invalidTokenProblemID       problems.ID
 }
 
 // New 声明 [Token] 对象
@@ -48,10 +49,10 @@ type Token[T UserData] struct {
 // invalidTokenProblemID 令牌无效时返回的错误代码。比如将访问令牌当刷新令牌使用等；
 // br 用于生成向客户端反馈令牌信息的结构体方法，默认为 [DefaultBuildResponse]；
 func New[T UserData](
-	s web.Server,
+	s *web.Server,
 	store Store[T],
 	accessExp, refreshExp time.Duration,
-	invalidTokenProblemID string,
+	invalidTokenProblemID problems.ID,
 	br BuildResponseFunc,
 ) *Token[T] {
 	if accessExp >= refreshExp {
@@ -62,7 +63,7 @@ func New[T UserData](
 	}
 
 	r := rands.New(nil, 100, 15, 16, rands.AlphaNumber())
-	s.Services().Add(web.Phrase("gen token id"), r)
+	s.Services().Add(web.Phrase("gen token id"), r.Serve)
 
 	return &Token[T]{
 		s:     s,
@@ -86,14 +87,14 @@ func (t *Token[T]) Middleware(next web.HandlerFunc, method, _, _ string) web.Han
 	return func(ctx *web.Context) web.Responser {
 		token := auth.GetBearerToken(ctx, header.Authorization)
 		if token == "" {
-			return ctx.Problem(web.ProblemUnauthorized)
+			return ctx.Problem(problems.Unauthorized)
 		}
 
 		switch v, found, err := t.store.Get(token); {
 		case err != nil:
-			return ctx.Error(err, t.invalidTokenProblemID)
+			return ctx.Log(err, t.invalidTokenProblemID)
 		case !found:
-			return ctx.Problem(web.ProblemUnauthorized)
+			return ctx.Problem(problems.Unauthorized)
 		default:
 			mauth.Set(ctx, v)
 			ctx.SetVar(tokenContext, token)
@@ -137,10 +138,10 @@ func (t *Token[T]) New(ctx *web.Context, v T, status int, headers ...string) web
 	refreshItem := Item[T]{UserData: v, Access: access}
 
 	if err := t.store.Save(access, accessItem, t.accessExp); err != nil {
-		return ctx.Error(err, "")
+		return ctx.Log(err, problems.Empty)
 	}
 	if err := t.store.Save(refresh, refreshItem, t.refreshExp); err != nil {
-		return ctx.Error(err, "")
+		return ctx.Log(err, problems.Empty)
 	}
 
 	return web.Response(status, t.br(access, refresh, t.accessExpInt, t.refreshExpInt), headers...)

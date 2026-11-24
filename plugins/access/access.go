@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -22,7 +22,7 @@ func New(l func(string), format string) web.Plugin {
 		format = defaultFormat
 	}
 
-	return web.PluginFunc(func(s web.Server) {
+	return web.PluginFunc(func(s *web.Server) {
 		s.OnExitContext(func(ctx *web.Context, status int) {
 			r := ctx.Request()
 			l(fmt.Sprintf(format, status, r.Method, r.URL.String()))

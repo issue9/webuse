@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -25,7 +25,7 @@ type data struct {
 
 func TestSession(t *testing.T) {
 	a := assert.New(t, false)
-	srv := testserver.New(a)
+	srv, ts := testserver.New(a)
 
 	store := NewCacheStore[*data](srv.Cache(), time.Minute)
 	a.NotNil(store)
@@ -40,7 +40,7 @@ func TestSession(t *testing.T) {
 		// a.TB().Helper()
 
 		want := &data{}
-		if resp := ctx.QueryObject(true, want, web.ProblemInternalServerError); resp != nil {
+		if resp := ctx.QueryObject(true, want, problems.InternalServerError); resp != nil {
 			return resp
 		}
 
@@ -55,47 +55,46 @@ func TestSession(t *testing.T) {
 
 	r.Delete("/get1", func(ctx *web.Context) web.Responser {
 		if err := session.Logout(ctx); err != nil {
-			return ctx.Error(err, web.ProblemInternalServerError)
+			return ctx.Log(err, problems.InternalServerError)
 		}
 		return web.NoContent()
 	})
 
-	defer servertest.Run(a, srv)()
 	defer srv.Close(0)
 
 	// 第一次验证，初始化 cookie
-	resp := servertest.Get(a, "http://localhost:8080/get1").
-		Do(nil).
+	resp := ts.Get("/get1").
+		Do().
 		Status(http.StatusOK).
 		Resp()
 
 	// 第二次，带上 cookie
 	cookie := resp.Cookies()[0]
-	resp = servertest.Get(a, "http://localhost:8080/get1?count=1&id=").
+	resp = ts.Get("/get1?count=1&id=").
 		Cookie(cookie).
-		Do(nil).
+		Do().
 		Status(http.StatusOK).
 		Resp()
 
 	// 第三次访问
 	cookie = resp.Cookies()[0]
-	resp = servertest.Get(a, "http://localhost:8080/get1?count=2&id=").
+	resp = ts.Get("/get1?count=2&id=").
 		Cookie(cookie).
-		Do(nil).
+		Do().
 		Status(http.StatusOK).
 		Resp()
 
 	// 删除 cookie
 	cookie = resp.Cookies()[0]
-	resp = servertest.Delete(a, "http://localhost:8080/get1").
+	resp = ts.Delete("/get1").
 		Cookie(cookie).
-		Do(nil).
+		Do().
 		Status(http.StatusNoContent).
 		Resp()
 
 	// cookie 已经被删除
-	servertest.Get(a, "http://localhost:8080/get1?count=0&id=").
+	ts.Get("/get1?count=0&id=").
 		Cookie(cookie).
-		Do(nil).
+		Do().
 		Status(http.StatusOK)
 }

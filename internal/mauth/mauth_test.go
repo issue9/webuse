@@ -9,17 +9,17 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/types"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/types"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
 
 func TestGetSet(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 
-	ctx := s.NewContext(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/path", nil), types.NewContext())
+	ctx := s.NewContext(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/path", nil), types.NewRoute())
 	val, found := Get[int](ctx)
 	a.False(found).Zero(val)
 

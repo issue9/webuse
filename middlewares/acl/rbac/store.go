@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -35,14 +35,14 @@ type Store[T comparable] interface {
 }
 
 type cacheStore[T comparable] struct {
-	s web.Server
+	s *web.Server
 	c web.Cache
 }
 
 // NewCacheStore 声明基于 [web.Cache] 的 [Store] 实现
 //
 // NOTE: 缓存是易失性的，不太具备实用性，可用于测试。
-func NewCacheStore[T comparable](s web.Server, prefix string) Store[T] {
+func NewCacheStore[T comparable](s *web.Server, prefix string) Store[T] {
 	c := web.NewCache(prefix, s.Cache())
 	c.Set("", []string{}, cache.Forever) // 防止 cache miss
 

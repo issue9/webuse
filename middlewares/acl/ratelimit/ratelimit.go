@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -16,8 +16,9 @@ import (
 	"time"
 
 	"github.com/issue9/cache"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 )
 
 // GenFunc 用于生成用户唯一 ID 的函数
@@ -39,7 +40,7 @@ func GenIP(ctx *web.Context) (string, error) {
 	if ip := ctx.ClientIP(); ip != "" {
 		return ip, nil
 	}
-	return "", web.NewLocaleError("can not get the ip")
+	return "", web.NewError("can not get the ip")
 }
 
 // New 声明 API 限流的中间件
@@ -77,14 +78,14 @@ func (rate *Ratelimit) Middleware(next web.HandlerFunc, method, path, router str
 	return func(ctx *web.Context) web.Responser {
 		size, err := rate.allow(ctx)
 		if err != nil {
-			return ctx.Problem(web.ProblemInternalServerError)
+			return ctx.Problem(problems.InternalServerError)
 		}
 
 		rate.setHeader(ctx, size)
 		if size > 0 {
 			return next(ctx)
 		}
-		return ctx.Problem(web.ProblemTooManyRequests)
+		return ctx.Problem(problems.TooManyRequests)
 	}
 }
 

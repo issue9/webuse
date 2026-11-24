@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -11,5 +11,5 @@ import "github.com/issue9/web"
 //
 // 返回的插件会将中间件 m 作用于所有的路由。
 func Plugin(m web.Middleware) web.Plugin {
-	return web.PluginFunc(func(s web.Server) { s.Routers().Use(m) })
+	return web.PluginFunc(func(s *web.Server) { s.Routers().Use(m) })
 }

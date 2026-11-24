@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024-2025 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -26,13 +26,11 @@ import (
 //
 // NOTE: 若需要更精细的控制，可以直接调用 [github.com/issue9/webuse/v7/openapis/scalar]、
 // [github.com/issue9/webuse/v7/openapis/swagger] 包中的方法。
-func WithCDNViewer(s web.Server, name, logo string) openapi.Option {
+func WithCDNViewer(s *web.Server, name, logo string) openapi.Option {
 	switch name {
 	case "swagger":
-		swagger.Install(s)
 		return swagger.WithCDN(logo)
 	case "scalar":
-		scalar.Install(s)
 		return scalar.WithCDN(logo)
 	default:
 		panic(fmt.Sprintf("参数 name 的值 %s 不是一个有效的值", name))

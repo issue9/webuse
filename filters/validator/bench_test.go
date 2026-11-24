@@ -4,10 +4,19 @@
 
 package validator
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/issue9/assert/v6"
+)
 
 func BenchmarkCNMobile(b *testing.B) {
+	a := assert.New(b, false)
+	b.ReportAllocs()
+
+	var rslt bool
 	for b.Loop() {
-		CNMobile("15011111111")
+		rslt = CNMobile("15011111111")
 	}
+	a.True(rslt)
 }

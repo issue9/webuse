@@ -15,11 +15,12 @@ import (
 	"github.com/issue9/rands/v3"
 	"github.com/issue9/web"
 	"github.com/issue9/web/openapi"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/mauth"
 )
 
-var errSessionIDNotExists = web.NewLocaleError("session id not exists in context")
+var errSessionIDNotExists = web.NewError("session id not exists in context")
 
 const idKey contextType = 1
 
@@ -41,9 +42,9 @@ func ErrSessionIDNotExists() error { return errSessionIDNotExists }
 // New 声明 [Session] 中间件
 //
 // lifetime 为 session 的有效时间，单位为秒；其它参数为 cookie 的相关设置。
-func New[T any](s web.Server, store Store[T], lifetime int, name, path, domain string, secure, httpOnly bool) *Session[T] {
+func New[T any](s *web.Server, store Store[T], lifetime int, name, path, domain string, secure, httpOnly bool) *Session[T] {
 	r := rands.New(nil, 100, 15, 16, rands.AlphaNumber())
-	s.Services().Add(web.Phrase("gen session id"), r)
+	s.Services().Add(web.Phrase("gen session id"), r.Serve)
 
 	return &Session[T]{
 		rands: r,
@@ -79,7 +80,7 @@ func (s *Session[T]) Middleware(next web.HandlerFunc, _, _, _ string) web.Handle
 		} else {
 			id, err = url.QueryUnescape(c.Value)
 			if err != nil {
-				return ctx.Error(err, web.ProblemInternalServerError)
+				return ctx.Log(err, problems.InternalServerError)
 			}
 		}
 
@@ -90,7 +91,7 @@ func (s *Session[T]) Middleware(next web.HandlerFunc, _, _, _ string) web.Handle
 
 		v, found, err := s.store.Get(id)
 		if err != nil {
-			return ctx.Error(err, web.ProblemInternalServerError)
+			return ctx.Log(err, problems.InternalServerError)
 		} else if !found {
 			// BUG 多层指针？
 			if t := reflect.TypeFor[T](); t.Kind() == reflect.Pointer {
@@ -99,7 +100,7 @@ func (s *Session[T]) Middleware(next web.HandlerFunc, _, _, _ string) web.Handle
 
 			// 生成 v，需要保存
 			if err := s.store.Set(id, v); err != nil {
-				return ctx.Error(err, web.ProblemInternalServerError)
+				return ctx.Log(err, problems.InternalServerError)
 			}
 		}
 

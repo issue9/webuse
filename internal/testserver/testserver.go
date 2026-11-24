@@ -6,25 +6,28 @@
 package testserver
 
 import (
-	"net/http"
 	"os"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/logs/v7"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
-	"github.com/issue9/web/mimetype/json"
+	"github.com/issue9/web/negotiation"
+	"github.com/issue9/web/negotiation/codecs"
 	"github.com/issue9/web/server"
+	"github.com/issue9/web/startuptest"
 	"golang.org/x/text/language"
 )
 
-func New(a *assert.Assertion) web.Server {
+func New(a *assert.Assertion) (*web.Server, startuptest.Startup) {
+	ts := startuptest.NewTestServerStartup(a)
 	s, err := server.NewHTTP("test", "1.0.0", &server.Options{
-		Language:   language.SimplifiedChinese,
-		HTTPServer: &http.Server{Addr: ":8080"},
-		Codec:      web.NewCodec().AddMimetype(json.Mimetype, json.Marshal, json.Unmarshal, json.ProblemMimetype, true, true),
-		Logs:       logs.New(logs.NewTermHandler(os.Stderr, nil)),
+		Startup: ts,
+		Negotiation: negotiation.New[*web.Context](language.SimplifiedChinese, nil).
+			AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone),
+		Logs: logs.New(logs.NewTermHandler(os.Stderr, nil)),
 	})
 	a.NotError(err).NotNil(s)
 
-	return s
+	return s, ts
 }

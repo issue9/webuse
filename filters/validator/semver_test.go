@@ -7,13 +7,14 @@ package validator
 import (
 	"testing"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/web/filter/validators"
 )
 
 func TestSemver(t *testing.T) {
 	a := assert.New(t, false)
 	a.True(Semver("1.0.0")).
-		False(Not(Semver)("1.0.0"))
+		False(validators.Not(Semver)("1.0.0"))
 }
 
 func TestSemverCompatible(t *testing.T) {

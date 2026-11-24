@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2025 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -40,7 +40,7 @@ func newState(route, method, path string) *State {
 // New 声明 [Health] 实例
 func New(store Store) *Health { return &Health{Enabled: true, store: store} }
 
-func (h *Health) Plugin(s web.Server) {
+func (h *Health) Plugin(s *web.Server) {
 	s.Routers().Use(web.MiddlewareFunc(func(next web.HandlerFunc, method, pattern, router string) web.HandlerFunc {
 		if method != http.MethodOptions && method != "" && method != http.MethodHead && pattern != "" {
 			h.store.Get(router, method, pattern) // Get 带初始化功能

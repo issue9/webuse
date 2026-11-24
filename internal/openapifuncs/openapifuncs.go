@@ -1,11 +1,11 @@
-// SPDX-FileCopyrightText: 2024-2025 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
 package openapifuncs
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"html/template"
 
 	"github.com/goccy/go-yaml"

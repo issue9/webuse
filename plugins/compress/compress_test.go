@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
@@ -28,10 +28,11 @@ func TestNew(t *testing.T) {
 		New(time.Millisecond, time.Microsecond, 101)
 	}, "percent 必须介于 [0,100]")
 
-	s := testserver.New(a)
-	s.SetCompress(false)
+	s, _ := testserver.New(a)
+	s.Negotiation().SetCompress(false)
 
-	a.False(s.CanCompress())
+	a.False(s.Negotiation().CanCompress())
 	s.Use(New(time.Second, time.Microsecond, 80))
-	a.Wait(time.Second * 2).True(s.CanCompress())
+	time.Sleep(time.Second * 2)
+	a.True(s.Negotiation().CanCompress())
 }

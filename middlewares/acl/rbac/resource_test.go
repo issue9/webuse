@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/web/problems"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
@@ -19,7 +19,7 @@ import (
 
 func TestRBAC_NewResourceGroup(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
@@ -33,7 +33,7 @@ func TestRBAC_NewResourceGroup(t *testing.T) {
 
 func RBAC_resourceExists(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 
@@ -50,12 +50,12 @@ func RBAC_resourceExists(t *testing.T) {
 
 func TestResources_New(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(ctx *web.Context) (string, web.Responser) {
 		q, err := ctx.Queries(true)
 		if err != nil {
-			return "", ctx.Error(err, "")
+			return "", ctx.Log(err, problems.Empty)
 		}
 		return q.String("id", ""), nil
 	})
@@ -74,7 +74,6 @@ func TestResources_New(t *testing.T) {
 		group.New("id1", web.Phrase("desc"))
 	}, "已经存在同名的资源 id_id1")
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
 	router := s.Routers().New("def", nil)
@@ -83,15 +82,15 @@ func TestResources_New(t *testing.T) {
 	}, http.MethodGet, "/test", router.Name()))
 
 	// super
-	servertest.Get(a, "http://localhost:8080/test?id=1").Do(nil).Status(http.StatusCreated)
+	ts.Get("/test?id=1").Do().Status(http.StatusCreated)
 
 	// forbidden
-	servertest.Get(a, "http://localhost:8080/test?id=forbidden").Do(nil).Status(http.StatusForbidden)
+	ts.Get("/test?id=forbidden").Do().Status(http.StatusForbidden)
 }
 
 func TestRBAC_Resources(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 
@@ -107,7 +106,7 @@ func TestRBAC_Resources(t *testing.T) {
 
 func TestRole_Resource(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, _ := testserver.New(a)
 	rbac := New(s, NewCacheStore[string](s, "c_"), func(*web.Context) (string, web.Responser) { return "1", nil })
 	a.NotNil(rbac)
 	rg1, err := rbac.NewRoleGroup("g1", "")

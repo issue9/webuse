@@ -1,17 +1,18 @@
-// SPDX-FileCopyrightText: 2025 caixw
+// SPDX-FileCopyrightText: 2025-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
-// package mimetype 提供为限定可用的媒体类型的中间件
-package mimetype
+// package mediatype 提供为限定可用的媒体类型的中间件
+package mediatype
 
 import (
 	"net/http"
 	"slices"
 	"strings"
 
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 )
 
 // New 声明用于限定媒体类型的中间件
@@ -29,8 +30,8 @@ func New(t ...string) web.MiddlewareFunc {
 		}
 
 		return func(ctx *web.Context) web.Responser {
-			if !slices.Contains(t, ctx.Mimetype(false)) {
-				return ctx.Problem(web.ProblemNotAcceptable)
+			if !slices.Contains(t, ctx.MediaType(false)) {
+				return ctx.Problem(problems.NotAcceptable)
 			}
 			return next(ctx)
 		}

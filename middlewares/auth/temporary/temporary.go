@@ -11,9 +11,10 @@ import (
 	"time"
 
 	"github.com/issue9/cache"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
 	"github.com/issue9/web/openapi"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/mauth"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -35,8 +36,8 @@ type Temporary[T any] struct {
 	expire                int
 	once                  bool
 	query                 string
-	unauthProblemID       string
-	invalidTokenProblemID string
+	unauthProblemID       problems.ID
+	invalidTokenProblemID problems.ID
 }
 
 // New 创建 [Temporary] 对象
@@ -46,7 +47,7 @@ type Temporary[T any] struct {
 // query 如果不为空，那么将由查询参数传递验证，否则表示 Bearer 类型的令牌传递；
 // unauthProblemID 验证不通过时的错误代码；
 // invalidTokenProblemID 令牌无效时返回的错误代码；
-func New[T any](s web.Server, ttl time.Duration, once bool, query string, unauthProblemID, invalidTokenProblemID string) *Temporary[T] {
+func New[T any](s *web.Server, ttl time.Duration, once bool, query string, unauthProblemID, invalidTokenProblemID problems.ID) *Temporary[T] {
 	return &Temporary[T]{
 		cache:                 web.NewCache(s.UniqueID(), s.Cache()),
 		ttl:                   ttl,
@@ -64,7 +65,7 @@ func New[T any](s web.Server, ttl time.Duration, once bool, query string, unauth
 func (t *Temporary[T]) New(ctx *web.Context, v T, status int) web.Responser {
 	token := ctx.Server().UniqueID()
 	if err := t.cache.Set(token, v, t.ttl); err != nil {
-		return ctx.Error(err, "")
+		return ctx.Log(err, problems.Empty)
 	}
 
 	return web.Response(status, &Response{Token: token, Expire: t.expire})
@@ -96,7 +97,7 @@ func (t *Temporary[T]) Middleware(next web.HandlerFunc, method, _, _ string) web
 		case errors.Is(err, cache.ErrCacheMiss()):
 			return ctx.Problem(t.unauthProblemID)
 		case err != nil:
-			return ctx.Error(err, t.invalidTokenProblemID)
+			return ctx.Log(err, t.invalidTokenProblemID)
 		default:
 			mauth.Set(ctx, v)
 			ctx.SetVar(tokenContext, token)

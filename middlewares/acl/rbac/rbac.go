@@ -24,7 +24,7 @@ import "github.com/issue9/web"
 //
 // T 表示的是用户的 ID 类型。
 type RBAC[T comparable] struct {
-	s      web.Server
+	s      *web.Server
 	store  Store[T]
 	getUID GetUIDFunc[T]
 
@@ -41,7 +41,7 @@ type GetUIDFunc[T comparable] func(*web.Context) (T, web.Responser)
 //
 // getUID 参考 [GetUIDFunc]；
 // loadInterval 如果大于 0，表示以该频率从 [Store] 加载数据；
-func New[T comparable](s web.Server, store Store[T], getUID GetUIDFunc[T]) *RBAC[T] {
+func New[T comparable](s *web.Server, store Store[T], getUID GetUIDFunc[T]) *RBAC[T] {
 	return &RBAC[T]{
 		s:      s,
 		store:  store,

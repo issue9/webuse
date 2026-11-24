@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 	"golang.org/x/text/message"
 )
 
@@ -120,7 +121,7 @@ func (g *ResourceGroup[T]) New(id string, desc web.LocaleStringer) web.Middlewar
 				}
 			}
 
-			return ctx.Problem(web.ProblemForbidden)
+			return ctx.Problem(problems.Forbidden)
 		}
 	}
 }

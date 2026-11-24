@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2018-2024 caixw
+// SPDX-FileCopyrightText: 2018-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -18,8 +18,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 )
 
 // AttachmentFileHandler 将 name 作为一个附件提供给客户端
@@ -37,7 +38,7 @@ func AttachmentFileHandler(fsys fs.FS, name, filename string, inline bool) web.H
 	}
 
 	return func(ctx *web.Context) web.Responser {
-		if p, found := ctx.Route().Params().Get(name); found { // 空值也是允许的值
+		if p, found := ctx.Route().Get(name); found { // 空值也是允许的值
 			return AttachmentFile(ctx, fsys, p, filename, inline)
 		}
 		return ctx.NotFound()
@@ -56,13 +57,13 @@ func AttachmentReaderHandler(filename string, inline bool, modtime time.Time, co
 // name 表示地址中表示文件名部分的参数名称。
 func ServeFileHandler(fsys fs.FS, name, index string) web.HandlerFunc {
 	return func(ctx *web.Context) web.Responser {
-		p, _ := ctx.Route().Params().Get(name) // 空值也是允许的值
+		p, _ := ctx.Route().Get(name) // 空值也是允许的值
 		if p == "" {
 			p = "."
 		}
 
 		if stat, err := fs.Stat(fsys, p); err != nil {
-			return ctx.Error(err, "")
+			return ctx.Log(err, problems.Empty)
 		} else if !stat.IsDir() || index == "" { // p 为文件或是 p 为目录但 index 为空
 			http.ServeFileFS(ctx, ctx.Request(), fsys, p)
 			return nil
@@ -76,7 +77,7 @@ func ServeFileHandler(fsys fs.FS, name, index string) web.HandlerFunc {
 			http.ServeFileFS(ctx, ctx.Request(), fsys, p) // 没找到 index 指向的文件，返回上一层的目录结构 p
 			return nil
 		} else {
-			return ctx.Error(err, "")
+			return ctx.Log(err, problems.Empty)
 		}
 	}
 }

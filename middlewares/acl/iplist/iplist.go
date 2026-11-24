@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/issue9/web"
+	"github.com/issue9/web/problems"
 )
 
 // IPLister 根据客户端的 IP 过滤
@@ -102,13 +103,13 @@ func (l *white) Middleware(next web.HandlerFunc, _, _, _ string) web.HandlerFunc
 	return func(ctx *web.Context) web.Responser {
 		host, err := splitIP(ctx.ClientIP())
 		if err != nil {
-			return ctx.Error(err, web.ProblemBadRequest)
+			return ctx.Log(err, problems.BadRequest)
 		}
 
 		if l.match(host) {
 			return next(ctx)
 		}
-		return ctx.Problem(web.ProblemForbidden)
+		return ctx.Problem(problems.Forbidden)
 	}
 }
 
@@ -116,11 +117,11 @@ func (l *black) Middleware(next web.HandlerFunc, _, _, _ string) web.HandlerFunc
 	return func(ctx *web.Context) web.Responser {
 		host, err := splitIP(ctx.ClientIP())
 		if err != nil {
-			return ctx.Problem(web.ProblemBadRequest)
+			return ctx.Problem(problems.BadRequest)
 		}
 
 		if l.match(host) {
-			return ctx.Problem(web.ProblemForbidden)
+			return ctx.Problem(problems.Forbidden)
 		}
 		return next(ctx)
 	}
@@ -133,13 +134,13 @@ func splitIP(ip string) (string, error) {
 		} else if index := strings.LastIndex(ip, "]:"); index >= 0 {
 			return ip[1:index], nil
 		}
-		return "", web.NewLocaleError("invalid ip %s", ip)
+		return "", web.NewError("invalid ip %s", ip)
 	}
 
 	if index := strings.LastIndexByte(ip, ':'); index >= 0 {
 		ip4 := ip[:index]
 		if strings.IndexByte(ip4, ':') >= 0 { // ip4 不可能包含两个 :
-			return "", web.NewLocaleError("invalid ip %s", ip)
+			return "", web.NewError("invalid ip %s", ip)
 		}
 		return ip4, nil
 	}

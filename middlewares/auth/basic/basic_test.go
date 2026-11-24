@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -27,7 +27,7 @@ var (
 
 func TestNew(t *testing.T) {
 	a := assert.New(t, false)
-	srv := testserver.New(a)
+	srv, _ := testserver.New(a)
 	var b *basic[[]byte]
 
 	a.Panic(func() {
@@ -38,20 +38,20 @@ func TestNew(t *testing.T) {
 
 	a.Equal(b.authorization, header.Authorization).
 		Equal(b.authenticate, header.WWWAuthenticate).
-		Equal(b.problemID, web.ProblemUnauthorized).
+		Equal(b.problemID, problems.Unauthorized).
 		NotNil(b.auth)
 
 	b = New(srv, authFunc, "", true).(*basic[[]byte])
 
 	a.Equal(b.authorization, header.ProxyAuthorization).
 		Equal(b.authenticate, header.ProxyAuthenticate).
-		Equal(b.problemID, web.ProblemProxyAuthRequired).
+		Equal(b.problemID, problems.ProxyAuthRequired).
 		NotNil(b.auth)
 }
 
 func TestServeHTTP_ok(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	b := New(s, authFunc, "example.com", false)
 	a.NotNil(b)
@@ -64,24 +64,23 @@ func TestServeHTTP_ok(t *testing.T) {
 		return web.Status(http.StatusCreated)
 	})
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/path").
-		Do(nil).
+	ts.Get("/path").
+		Do().
 		Header(header.WWWAuthenticate, auth.BasicToken(`realm="example.com"`)).
 		Status(http.StatusUnauthorized)
 
 	// 正确的访问
-	servertest.Get(a, "http://localhost:8080/path").
+	ts.Get("/path").
 		Header(header.Authorization, auth.BasicToken("QWxhZGRpbjpvcGVuIHNlc2FtZQ==")). // Aladdin, open sesame，来自 https://zh.wikipedia.org/wiki/HTTP基本认证
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 }
 
 func TestServeHTTP_failed(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	b := New(s, authFunc, "example.com", false)
 	a.NotNil(b)
@@ -94,17 +93,16 @@ func TestServeHTTP_failed(t *testing.T) {
 		return nil
 	})
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/path").
-		Do(nil).
+	ts.Get("/path").
+		Do().
 		Header(header.WWWAuthenticate, auth.BasicToken(`realm="example.com"`)).
 		Status(http.StatusUnauthorized)
 
 	// 错误的编码
-	servertest.Get(a, "http://localhost:8080/path").
+	ts.Get("/path").
 		Header(header.Authorization, auth.BasicToken("aaQWxhZGRpbjpvcGVuIHNlc2FtZQ===")).
-		Do(nil).
+		Do().
 		Status(http.StatusUnauthorized)
 }

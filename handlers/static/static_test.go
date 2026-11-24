@@ -13,44 +13,42 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/header"
-	"github.com/issue9/web/server/servertest"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/header"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
 
 func TestServeFileHandler(t *testing.T) {
 	a := assert.New(t, false)
-	srv := testserver.New(a)
+	srv, ts := testserver.New(a)
 	router := srv.Routers().New("def", nil)
 
-	defer servertest.Run(a, srv)()
 	defer srv.Close(0)
 
 	router.Get("/def/{path}", ServeFileHandler(os.DirFS("./testdata"), "path", "default.html"))
 	router.Get("/not/{path}", ServeFileHandler(os.DirFS("./testdata"), "path", "not-exists.html"))
 
-	servertest.Get(a, "http://localhost:8080/def/file.txt").
-		Do(nil).
+	ts.Get("/def/file.txt").
+		Do().
 		Status(http.StatusOK).
 		BodyFunc(func(a *assert.Assertion, body []byte) {
 			a.Equal("file", strings.TrimSpace(string(body)))
 		})
 
-	servertest.Get(a, "http://localhost:8080/def/").
-		Do(nil).
+	ts.Get("/def/").
+		Do().
 		Status(http.StatusOK).
 		BodyFunc(func(a *assert.Assertion, body []byte) {
 			a.Equal("default.html", strings.TrimSpace(string(body)))
 		})
 
-	servertest.Get(a, "http://localhost:8080/def").
-		Do(nil).
+	ts.Get("/def").
+		Do().
 		Status(http.StatusNotFound)
 
-	servertest.Get(a, "http://localhost:8080/not/").
-		Do(nil).
+	ts.Get("/not/").
+		Do().
 		Status(http.StatusOK).
 		StringBody(`<!doctype html>
 <meta name="viewport" content="width=device-width">
@@ -64,10 +62,9 @@ func TestServeFileHandler(t *testing.T) {
 
 func TestAttachmentFileHandler(t *testing.T) {
 	a := assert.New(t, false)
-	srv := testserver.New(a)
+	srv, ts := testserver.New(a)
 	router := srv.Routers().New("def", nil)
 
-	defer servertest.Run(a, srv)()
 	defer srv.Close(0)
 
 	a.PanicString(func() {
@@ -80,25 +77,24 @@ func TestAttachmentFileHandler(t *testing.T) {
 
 	router.Get("/attach/{path}", AttachmentFileHandler(os.DirFS("./testdata"), "path", "中文", true))
 
-	servertest.Get(a, "http://localhost:8080/attach/file.txt").
-		Do(nil).
+	ts.Get("/attach/file.txt").
+		Do().
 		Status(http.StatusOK).
 		Header(header.ContentDisposition, "inline; filename="+url.QueryEscape("中文"))
 }
 
 func TestAttachmentReaderHandler(t *testing.T) {
 	a := assert.New(t, false)
-	srv := testserver.New(a)
+	srv, ts := testserver.New(a)
 	router := srv.Routers().New("def", nil)
 
-	defer servertest.Run(a, srv)()
 	defer srv.Close(0)
 
 	reader := bytes.NewReader([]byte("abc"))
 	router.Get("/attach/path", AttachmentReaderHandler("中文", true, time.Now(), reader))
 
-	servertest.Get(a, "http://localhost:8080/attach/path").
-		Do(nil).
+	ts.Get("/attach/path").
+		Do().
 		Status(http.StatusOK).
 		Header(header.ContentDisposition, "inline; filename="+url.QueryEscape("中文"))
 }

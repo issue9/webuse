@@ -8,10 +8,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/issue9/assert/v5"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/assert/v6"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
@@ -36,7 +35,7 @@ func TestIPLister_Set(t *testing.T) {
 
 func TestWhite_Middleware(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	l := NewWhite()
 	a.NotNil(l)
@@ -48,40 +47,39 @@ func TestWhite_Middleware(t *testing.T) {
 		return web.Created(nil, "")
 	})
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.1").
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.2").
-		Do(nil).
+		Do().
 		Status(http.StatusForbidden)
 
 	l.Set("192.168.1.2", "192.168.1.1", "192.168.2/*")
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.1").
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.2").
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.2.2").
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 }
 
 func TestBlack_Middleware(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	l := NewBlack()
 	a.NotNil(l)
@@ -93,34 +91,33 @@ func TestBlack_Middleware(t *testing.T) {
 		return web.Created(nil, "")
 	})
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.1").
-		Do(nil).
+		Do().
 		Status(http.StatusForbidden)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.2").
-		Do(nil).
+		Do().
 		Status(http.StatusCreated)
 
 	l.Set("192.168.1.2", "192.168.1.1", "192.168.2/*")
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.1").
-		Do(nil).
+		Do().
 		Status(http.StatusForbidden)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.1.2").
-		Do(nil).
+		Do().
 		Status(http.StatusForbidden)
 
-	servertest.Get(a, "http://localhost:8080/test").
+	ts.Get("/test").
 		Header(header.XForwardedFor, "192.168.2.2").
-		Do(nil).
+		Do().
 		Status(http.StatusForbidden)
 }
 

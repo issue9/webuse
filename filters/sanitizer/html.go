@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -6,7 +6,6 @@ package sanitizer
 
 import (
 	"bufio"
-	"html"
 	"strings"
 	"unicode"
 )
@@ -60,10 +59,6 @@ LOOP:
 
 	*v = b.String()
 }
-
-func EscapeHTML(v *string) { *v = html.EscapeString(*v) }
-
-func UnescapeHTML(v *string) { *v = html.UnescapeString(*v) }
 
 // NL2P 将换行符转换为 <p> 包含的元素
 //

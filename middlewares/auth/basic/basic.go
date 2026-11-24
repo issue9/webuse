@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -12,9 +12,10 @@ import (
 	"encoding/base64"
 	"net/http"
 
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
 	"github.com/issue9/web/openapi"
+	"github.com/issue9/web/problems"
 
 	"github.com/issue9/webuse/v7/internal/mauth"
 	"github.com/issue9/webuse/v7/middlewares/auth"
@@ -29,14 +30,14 @@ type AuthFunc[T any] func(username, password []byte) (v T, ok bool)
 
 // basic 验证中间件
 type basic[T any] struct {
-	srv web.Server
+	srv *web.Server
 
 	auth  AuthFunc[T]
 	realm string
 
 	authorization string
 	authenticate  string
-	problemID     string
+	problemID     problems.ID
 }
 
 // New 声明一个 [Basic 验证]的中间件
@@ -48,18 +49,18 @@ type basic[T any] struct {
 // T 表示验证成功之后，向用户传递的一些额外信息。之后可通过 [GetValue] 获取。
 //
 // [Basic 验证]: https://datatracker.ietf.org/doc/html/rfc7617
-func New[T any](srv web.Server, af AuthFunc[T], realm string, proxy bool) auth.Auth[T] {
+func New[T any](srv *web.Server, af AuthFunc[T], realm string, proxy bool) auth.Auth[T] {
 	if af == nil {
 		panic("auth 参数不能为空")
 	}
 
 	authorization := header.Authorization
 	authenticate := header.WWWAuthenticate
-	problemID := web.ProblemUnauthorized
+	problemID := problems.Unauthorized
 	if proxy {
 		authorization = header.ProxyAuthorization
 		authenticate = header.ProxyAuthenticate
-		problemID = web.ProblemProxyAuthRequired
+		problemID = problems.ProxyAuthRequired
 	}
 
 	return &basic[T]{
@@ -85,7 +86,7 @@ func (b *basic[T]) Middleware(next web.HandlerFunc, method, _, _ string) web.Han
 		secret, err := base64.StdEncoding.DecodeString(h)
 		if err != nil {
 			ctx.Header().Set(b.authenticate, b.realm)
-			return ctx.Error(err, b.problemID)
+			return ctx.Log(err, b.problemID)
 		}
 
 		pp, ss, ok := bytes.Cut(secret, []byte{':'})

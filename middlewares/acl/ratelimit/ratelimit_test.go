@@ -9,11 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 	"github.com/issue9/cache"
-	"github.com/issue9/mux/v9/header"
+	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
-	"github.com/issue9/web/server/servertest"
 
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
@@ -22,7 +21,7 @@ var _ web.Middleware = &Ratelimit{}
 
 func TestRatelimit_Middleware(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	// 由 gen 方法限定在同一个请求
 	rate := New(cache.Prefix(s.Cache(), "rl-"), 4, 10*time.Second, func(*web.Context) (string, error) { return "1", nil })
@@ -34,30 +33,29 @@ func TestRatelimit_Middleware(t *testing.T) {
 		return web.Created(nil, "")
 	})
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusCreated).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "3")
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusCreated).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "2")
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusCreated).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "1")
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusTooManyRequests).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "0")
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusTooManyRequests).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "0")
@@ -65,7 +63,7 @@ func TestRatelimit_Middleware(t *testing.T) {
 
 func TestRatelimit_Unlimit(t *testing.T) {
 	a := assert.New(t, false)
-	s := testserver.New(a)
+	s, ts := testserver.New(a)
 
 	rate := New(cache.Prefix(s.Cache(), "rl-"), 4, 10*time.Second, func(*web.Context) (string, error) { return "1", nil })
 	a.NotNil(rate)
@@ -80,20 +78,19 @@ func TestRatelimit_Unlimit(t *testing.T) {
 		return web.Created(nil, "")
 	}, rate.Unlimit())
 
-	defer servertest.Run(a, s)()
 	defer s.Close(0)
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusCreated).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "3")
 
-	servertest.Get(a, "http://localhost:8080/test").Do(nil).
+	ts.Get("/test").Do().
 		Status(http.StatusCreated).
 		Header(header.XRateLimitLimit, "4").
 		Header(header.XRateLimitRemaining, "2")
 
-	servertest.Get(a, "http://localhost:8080/unlimit").Do(nil).
+	ts.Get("/unlimit").Do().
 		Status(http.StatusCreated).
 		Header(header.XRateLimitLimit, "").
 		Header(header.XRateLimitRemaining, "")
