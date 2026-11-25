@@ -63,8 +63,8 @@ func NewBlack() IPLister { return &black{common: newCommon()} }
 
 func (l *common) Set(ip ...string) {
 	for _, i := range ip {
-		if strings.HasSuffix(i, "/*") {
-			i = strings.TrimSuffix(i, "/*")
+		if before, ok := strings.CutSuffix(i, "/*"); ok {
+			i = before
 
 			if slices.Index(l.wildcard, i) < 0 {
 				l.wildcard = append(l.wildcard, i)
@@ -90,8 +90,8 @@ func (l *common) match(ip string) bool {
 		return true
 	}
 
-	for _, ip := range l.wildcard {
-		if strings.HasPrefix(ip, ip) {
+	for _, w := range l.wildcard {
+		if strings.HasPrefix(ip, w) {
 			return true
 		}
 	}
@@ -128,6 +128,9 @@ func (l *black) Middleware(next web.HandlerFunc, _, _, _ string) web.HandlerFunc
 }
 
 func splitIP(ip string) (string, error) {
+	if ip == "" {
+		return "", web.NewError("ip is empty")
+	}
 	if ip[0] == '[' { // ipv6 且带端口
 		if ip[len(ip)-1] == ']' {
 			return ip[1 : len(ip)-1], nil

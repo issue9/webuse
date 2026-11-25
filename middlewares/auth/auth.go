@@ -41,7 +41,7 @@ func GetToken(ctx *web.Context, prefix, header string) string {
 	if l := len(prefix); len(h) > l && strings.ToLower(h[:l]) == prefix {
 		return h[l:]
 	}
-	ctx.Logs().DEBUG().LocaleString(web.Phrase("the client %s header %s is invalid format", header, h))
+	ctx.Logs().DEBUG().LocaleString(web.Phrase("the client %[1]s header %[2]s is invalid format", header, h))
 	return ""
 }
 

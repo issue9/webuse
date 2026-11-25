@@ -189,6 +189,7 @@ func (role *Role[T]) Allow(res ...string) error {
 
 		for _, childRes := range child.Resources {
 			if slices.Index(res, childRes) < 0 {
+				role.group.rolesMux.RUnlock()
 				return web.NewError("child role has resource %s can not be deleted", childRes)
 			}
 		}
