@@ -80,7 +80,7 @@ func TestAttachmentFileHandler(t *testing.T) {
 	ts.Get("/attach/file.txt").
 		Do().
 		Status(http.StatusOK).
-		Header(header.ContentDisposition, "inline; filename="+url.QueryEscape("中文"))
+		Header(header.ContentDisposition, "inline; filename*=utf-8''"+url.QueryEscape("中文"))
 }
 
 func TestAttachmentReaderHandler(t *testing.T) {
@@ -96,5 +96,5 @@ func TestAttachmentReaderHandler(t *testing.T) {
 	ts.Get("/attach/path").
 		Do().
 		Status(http.StatusOK).
-		Header(header.ContentDisposition, "inline; filename="+url.QueryEscape("中文"))
+		Header(header.ContentDisposition, "inline; filename*=utf-8''"+url.QueryEscape("中文"))
 }

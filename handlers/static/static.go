@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
-	"net/url"
 	"path"
 	"path/filepath"
 	"strings"
@@ -73,7 +72,7 @@ func ServeFileHandler(fsys fs.FS, name, index string) web.HandlerFunc {
 		if stat, err := fs.Stat(fsys, index); err == nil {
 			http.ServeFileFS(ctx, ctx.Request(), fsys, index)
 			return nil
-		} else if errors.Is(err, fs.ErrNotExist) || !stat.IsDir() {
+		} else if errors.Is(err, fs.ErrNotExist) || (stat != nil && !stat.IsDir()) {
 			http.ServeFileFS(ctx, ctx.Request(), fsys, p) // 没找到 index 指向的文件，返回上一层的目录结构 p
 			return nil
 		} else {
@@ -93,7 +92,7 @@ func AttachmentFile(ctx *web.Context, fsys fs.FS, name, filename string, inline 
 	} else if strings.ContainsFunc(filename, func(r rune) bool { return r == '/' || r == filepath.Separator }) {
 		panic(fmt.Sprintf("filename: %s 不能包含路径分隔符", filename))
 	}
-	filename = url.QueryEscape(filename) // 防止中文乱码
+	//filename = url.QueryEscape(filename) // 防止中文乱码
 
 	attach := "attachment"
 	if inline {
@@ -119,7 +118,7 @@ func AttachmentReader(ctx *web.Context, filename string, inline bool, modtime ti
 		attach = "inline"
 	}
 
-	cd := mime.FormatMediaType(attach, map[string]string{"filename": url.QueryEscape(filename)})
+	cd := mime.FormatMediaType(attach, map[string]string{"filename": filename})
 	ctx.Header().Set(header.ContentDisposition, cd)
 	http.ServeContent(ctx, ctx.Request(), filename, modtime, content)
 	return nil
