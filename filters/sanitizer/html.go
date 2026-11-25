@@ -7,7 +7,8 @@ package sanitizer
 import (
 	"bufio"
 	"strings"
-	"unicode"
+
+	"golang.org/x/net/html"
 )
 
 var nl2brReplacer = strings.NewReplacer(
@@ -20,41 +21,25 @@ func NL2BR(v *string) { *v = nl2brReplacer.Replace(*v) }
 
 // BR2NL 将 <br /> 转换为换行符
 func BR2NL(v *string) {
-	old := *v
-	l := len(old)
 	var b strings.Builder
+	z := html.NewTokenizer(strings.NewReader(*v))
 
-LOOP:
-	for i := 0; i < l; i++ {
-		c := old[i]
-		if c == '<' && i+3 <= l { // 最起码还需要 br>
-			n1, n2 := old[i+1], old[i+2]
-			if (n1 != 'b' && n1 != 'B') || (n2 != 'r' && n2 != 'R') {
-				b.WriteByte(c)
+	for {
+		tt := z.Next()
+		raw := z.Raw()
+
+		if tt == html.StartTagToken || tt == html.SelfClosingTagToken {
+			name, _ := z.TagName()
+			if strings.EqualFold(string(name), "br") {
+				b.WriteByte('\n')
 				continue
-			}
-
-			for j := i + 3; j < l; j++ {
-				c := old[j]
-
-				if unicode.IsSpace(rune(c)) {
-					continue
-				}
-				if (c == '/' && j+1 <= l && old[j+1] == '>') || c == '>' {
-					if c == '/' {
-						j++
-					}
-					b.WriteByte('\n')
-				} else {
-					b.WriteString(old[i : j+1])
-				}
-
-				i = j
-				continue LOOP
 			}
 		}
 
-		b.WriteByte(c)
+		b.Write(raw)
+		if tt == html.ErrorToken {
+			break
+		}
 	}
 
 	*v = b.String()
@@ -90,10 +75,54 @@ var p2nlReplacer = strings.NewReplacer(
 // P2NL 将 <p> 包含的元素替换为换行符
 func P2NL(v *string) { *v = p2nlReplacer.Replace(*v) }
 
-var scriptReplacer = strings.NewReplacer(
-	"<script>", "&lt;script&gt;<pre>",
-	"</script>", "</pre>&lt;/script&gt;",
-)
+// EscapeScript 将 script 元素转义为可显示文本，其它 HTML 保持不变。
+//
+// 这不是通用的 HTML 清理函数，不能用于清理不可信 HTML。
+func EscapeScript(v *string) {
+	var b strings.Builder
+	z := html.NewTokenizer(strings.NewReader(*v))
+	inScript := false
 
-// EscapeScript 仅转换 HTML 中 script 标签内的内容
-func EscapeScript(v *string) { *v = scriptReplacer.Replace(*v) }
+	for {
+		tt := z.Next()
+		raw := z.Raw()
+
+		if inScript {
+			if tt == html.EndTagToken {
+				name, _ := z.TagName()
+				if strings.EqualFold(string(name), "script") {
+					b.WriteString(html.EscapeString(string(raw)))
+					b.WriteString("</pre>")
+					inScript = false
+					continue
+				}
+			}
+
+			if tt == html.ErrorToken {
+				b.WriteString(html.EscapeString(string(raw)))
+				b.WriteString("</pre>")
+				break
+			}
+
+			b.WriteString(html.EscapeString(string(raw)))
+			continue
+		}
+
+		if tt == html.StartTagToken || tt == html.SelfClosingTagToken {
+			name, _ := z.TagName()
+			if strings.EqualFold(string(name), "script") {
+				b.WriteString("<pre>")
+				b.WriteString(html.EscapeString(string(raw)))
+				inScript = true
+				continue
+			}
+		}
+
+		b.Write(raw)
+		if tt == html.ErrorToken {
+			break
+		}
+	}
+
+	*v = b.String()
+}

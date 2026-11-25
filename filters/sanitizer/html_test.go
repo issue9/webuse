@@ -101,11 +101,35 @@ func TestP2NL(t *testing.T) {
 func TestEscapeScript(t *testing.T) {
 	a := assert.New(t, false)
 
-	v := "<p>123</p>"
-	EscapeScript(&v)
-	a.Equal(v, "<p>123</p>")
+	cases := []struct {
+		input string
+		want  string
+	}{
+		{
+			input: "<p>123</p>",
+			want:  "<p>123</p>",
+		},
+		{
+			input: "<p>123</p><script>var x = 5</script>",
+			want:  "<p>123</p><pre>&lt;script&gt;var x = 5&lt;/script&gt;</pre>",
+		},
+		{
+			input: "<SCRIPT>alert(1)</SCRIPT>",
+			want:  "<pre>&lt;SCRIPT&gt;alert(1)&lt;/SCRIPT&gt;</pre>",
+		},
+		{
+			input: `<script src="/x">alert(1)</script><p>end</p>`,
+			want:  `<pre>&lt;script src=&#34;/x&#34;&gt;alert(1)&lt;/script&gt;</pre><p>end</p>`,
+		},
+		{
+			input: "<script>var x = 1",
+			want:  "<pre>&lt;script&gt;var x = 1</pre>",
+		},
+	}
 
-	v = "<p>123</p><script>var x = 5</script>"
-	EscapeScript(&v)
-	a.Equal(v, "<p>123</p>&lt;script&gt;<pre>var x = 5</pre>&lt;/script&gt;")
+	for _, tt := range cases {
+		v := tt.input
+		EscapeScript(&v)
+		a.Equal(v, tt.want)
+	}
 }

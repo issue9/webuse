@@ -33,7 +33,7 @@ func FileExistsFS(fsys fs.FS) func(string) bool {
 // IsDirFS 判断 fsys 中的 path 是否为目录
 func IsDirFS(fsys fs.FS) func(string) bool {
 	return func(path string) bool {
-		s, err := os.Stat(path)
+		s, err := fs.Stat(fsys, path)
 		return err == nil && s.IsDir()
 	}
 }

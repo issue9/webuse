@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022-2024 caixw
+// SPDX-FileCopyrightText: 2022-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -20,6 +20,10 @@ func IsValid(v []byte) bool { return (checksum(v, false) % 10) == 0 }
 // Build 为 prefix 生成最后一位校验位形成正确的字符串
 func Build(prefix []byte) []byte {
 	sum := checksum(prefix, true)
+	if sum == -1 {
+		panic("prefix 包含了字符")
+	}
+
 	m := 10 - sum%10
 	return append(prefix, byte(m)+'0')
 }
@@ -29,6 +33,10 @@ func Build(prefix []byte) []byte {
 func checksum(v []byte, alt bool) (sum int) {
 	for _, v0 := range slices.Backward(v) {
 		n := int(v0 - '0')
+		if n > 9 { // 非数字
+			return -1
+		}
+
 		if alt {
 			n *= 2
 			if n > 9 {

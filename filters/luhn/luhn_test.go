@@ -15,6 +15,7 @@ func TestIsValid(t *testing.T) {
 
 	a.True(IsValid([]byte("6259650871772098")))
 	a.True(IsValid([]byte("79927398713")))
+	a.True(IsValid([]byte("a79927398713")))
 	a.False(IsValid([]byte("79927398710")))
 }
 

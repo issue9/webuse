@@ -14,6 +14,7 @@ require (
 	github.com/issue9/version v1.1.0
 	github.com/issue9/web v1.0.0-beta.1
 	github.com/shirou/gopsutil/v4 v4.26.10
+	golang.org/x/net v0.63.0
 	golang.org/x/text v0.44.0
 )
 
