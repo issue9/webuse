@@ -5,6 +5,7 @@
 package strength
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/issue9/assert/v6"
@@ -28,26 +29,29 @@ func TestStrength_Gen(t *testing.T) {
 	a.True(v.Valid(string(v.Gen())))
 }
 
-func TestStrength_GenLength(t *testing.T) {
+func TestStrength_Append(t *testing.T) {
 	cases := []struct {
 		strength Strength
 		length   int
+		val      []byte
 	}{
 		{strength: Strength{Length: 5}, length: 5},
 		{strength: Strength{Length: 5, Number: 5}, length: 5},
 		{strength: Strength{Length: 5, Number: 5, Upper: 3}, length: 8},
 		{strength: Strength{Length: 10, Number: 2, Upper: 2}, length: 10},
 		{strength: Strength{Length: 5, Number: 5, Lower: 3, Punct: 3}, length: 11},
+		{strength: Strength{Length: 5, Number: 5, Lower: 3, Punct: 3}, length: 11 + 3, val: []byte("123")},
+		{strength: Strength{Length: 5, Number: 5, Lower: 3, Punct: 3}, length: 11 + 10, val: []byte("aabbccddef")},
 	}
 
+	a := assert.New(t, false)
 	for _, tt := range cases {
-		pass := tt.strength.Gen()
-		if len(pass) != tt.length {
-			t.Errorf("Gen() length = %d, want %d for %+v", len(pass), tt.length, tt.strength)
-		}
-		if !tt.strength.Valid(string(pass)) {
-			t.Errorf("Gen() 返回的值无法被验证 %+v", tt.strength)
-		}
+		pass := tt.strength.Append(tt.val)
+
+		a.Length(pass, tt.length).
+			True(tt.strength.Valid(string(pass))).
+			True(bytes.HasPrefix(pass, tt.val))
+
 	}
 }
 

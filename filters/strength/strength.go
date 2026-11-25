@@ -27,6 +27,8 @@ func isNum(b byte) bool   { return b >= '0' && b <= '9' }
 func isPunct(b byte) bool { return slices.Contains(punct, b) }
 
 // Strength 密码强度管理
+//
+// NOTE: 一旦调用了相关函数，就不应该再修改字段的值。
 type Strength struct {
 	Length uint8 // ascii 长度不能小于此值
 	Upper  uint8 // 大写 ascii 字母的数量不能小于此值
@@ -37,22 +39,19 @@ type Strength struct {
 	realLen int // 计算之后的实际长度，该字段对 Valid 无效。
 }
 
-// Len 获取密码的实际长度
+// Len 获取需要生成的密码实际长度
 func (s *Strength) Len() int {
-	if s.Length == 0 || s.Length == math.MaxUint8 {
-		panic("Length 的取值范围必须是 [0,math.MaxUint8)")
-	}
-
 	if s.realLen == 0 {
-		required := int(s.Upper) + int(s.Lower) + int(s.Punct) + int(s.Number)
-		s.realLen = max(int(s.Length), required)
+		req := s.check()
+		s.realLen = max(int(s.Length), req)
 	}
 	return s.realLen
 }
 
 // Append 将生成的密码存入 bs 中并返回
 func (s *Strength) Append(bs []byte) []byte {
-	l := s.Len()
+	start := len(bs)
+	l := s.Len() + start
 
 	appendRandom := func(count int, alphabet []byte) {
 		if count > 0 {
@@ -66,9 +65,26 @@ func (s *Strength) Append(bs []byte) []byte {
 	appendRandom(int(s.Number), num)
 	appendRandom(l-len(bs), chars)
 
-	rand.Shuffle(len(bs), func(i, j int) { bs[i], bs[j] = bs[j], bs[i] })
+	rand.Shuffle(len(bs)-start, func(i, j int) {
+		i += start
+		j += start
+		bs[i], bs[j] = bs[j], bs[i]
+	})
 
 	return bs
+}
+
+func (s *Strength) check() int {
+	if s.Length == math.MaxUint8 {
+		panic("s.Length 要小于 math.MaxUint8")
+	}
+
+	required := int(s.Upper) + int(s.Lower) + int(s.Punct) + int(s.Number)
+	if required >= math.MaxUint8 {
+		panic("其它类型的数量之和要小于 math.MaxUint8")
+	}
+
+	return required
 }
 
 // Gen 生成符合要求的随机密码
@@ -76,11 +92,11 @@ func (s *Strength) Gen() []byte { return s.Append(make([]byte, 0, s.Len())) }
 
 // Valid 验证密码是否符合要求
 func (s *Strength) Valid(pass string) bool {
-	if s.Length == math.MaxUint8 {
-		panic("s.Length 要小于 math.MaxUint8")
-	}
-	if int(s.Upper)+int(s.Lower)+int(s.Punct)+int(s.Number) >= math.MaxUint8 {
-		panic("其它类型的数量之和要小于 math.MaxUint8")
+	s.check()
+
+	bs := []byte(pass)
+	if len(bs) >= math.MaxUint8 {
+		panic("密码长度不能大于 math.MathUint8")
 	}
 
 	if s.Length == 0 && s.Upper == 0 && s.Lower == 0 && s.Punct == 0 && s.Number == 0 {
@@ -88,7 +104,7 @@ func (s *Strength) Valid(pass string) bool {
 	}
 
 	cnt := Strength{}
-	for _, r := range []byte(pass) {
+	for _, r := range bs {
 		switch {
 		case isUpper(r):
 			cnt.Upper++
