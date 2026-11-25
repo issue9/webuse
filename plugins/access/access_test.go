@@ -33,7 +33,8 @@ func TestAccess(t *testing.T) {
 	})
 
 	a.Zero(w.Len())
-	ts.Get("/test").Do().Status(http.StatusCreated)
-	a.True(w.Len() > 0)
+	ts.Get("/test").Query("token", "secret").Do().Status(http.StatusCreated)
+	a.Equal("[201] GET\t/test\n", w.String())
+	a.False(bytes.Contains(w.Bytes(), []byte("secret")))
 	<-wait
 }

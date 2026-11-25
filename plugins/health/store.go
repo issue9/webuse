@@ -73,9 +73,10 @@ func (c *cacheStore) Save(state *State) {
 	}
 
 	all := c.keys()
-	if slices.Index(all, key) >= 0 {
+	if slices.Contains(all, key) {
 		return
 	}
+
 	all = append(all, key)
 	slices.Sort(all)
 	if err := c.cache.Set("", all, cache.Forever); err != nil {
