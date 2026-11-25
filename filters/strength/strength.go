@@ -1,63 +1,68 @@
-// SPDX-FileCopyrightText: 2022-2025 caixw
+// SPDX-FileCopyrightText: 2022-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
 package strength
 
 import (
-	"unicode"
+	"slices"
 
 	"github.com/issue9/rands/v3"
 )
 
-var chars = []byte("abcdefghijkmnprstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ1234567890!@#$%^&*()_+[]{};':\",./<>?")
+var (
+	chars = []byte("abcdefghijkmnprstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ1234567890!@#$%^&*()_+[]{};':\",./<>?")
+	lower = chars[0:23]
+	upper = chars[23:47]
+	num   = chars[47:57]
+	punct = chars[57:]
+)
 
-func lower() []byte    { return chars[0:23] }
-func upper() []byte    { return chars[23:47] }
-func num() []byte      { return chars[47:57] }
-func punct() []byte    { return chars[57:] }
-func allChars() []byte { return chars }
+func isLower(b byte) bool { return b >= 'a' && b <= 'z' }
+func isUpper(b byte) bool { return b >= 'A' && b <= 'Z' }
+func isNum(b byte) bool   { return b >= '0' && b <= '9' }
+func isPunct(b byte) bool { return slices.Contains(punct, b) }
 
 // Strength 密码强度管理
 type Strength struct {
-	Length int8 // 长度不能小于此值
-	Upper  int8 // 大写字母的数量不能小于此值
-	Lower  int8 // 小写字母的数量不能小于此值
-	Punct  int8 // 符号的数量不能小于此值
-	Number int8 // 数值的数量不能小于此值
+	Length uint8 // 长度不能小于此值
+	Upper  uint8 // 大写字母的数量不能小于此值
+	Lower  uint8 // 小写字母的数量不能小于此值
+	Punct  uint8 // 符号的数量不能小于此值
+	Number uint8 // 数值的数量不能小于此值
 }
 
 // Gen 生成符合要求的随机密码
 func (s *Strength) Gen() []byte {
-	bs := rands.Bytes(int(s.Length), int(s.Length+1), allChars())
+	bs := rands.Bytes(int(s.Length), int(s.Length+1), chars)
 	cnt := Strength{}
-	for _, b := range bs {
-		switch r := rune(b); {
-		case unicode.IsPunct(r) || unicode.IsSymbol(r):
-			cnt.Punct++
-		case unicode.IsUpper(r):
+	for _, r := range bs {
+		switch {
+		case isUpper(r):
 			cnt.Upper++
-		case unicode.IsLower(r):
+		case isLower(r):
 			cnt.Lower++
-		case unicode.IsNumber(r):
+		case isNum(r):
 			cnt.Number++
+		case isPunct(r):
+			cnt.Punct++
 		}
 	}
 
-	if size := s.Punct - cnt.Punct; size > 0 {
-		bs = append(bs, rands.Bytes(int(size), int(size+3), punct())...)
+	if size := int(s.Punct) - int(cnt.Punct); size > 0 {
+		bs = append(bs, rands.Bytes(size, size+3, punct)...)
 	}
 
-	if size := s.Upper - cnt.Upper; size > 0 {
-		bs = append(bs, rands.Bytes(int(size), int(size+3), upper())...)
+	if size := int(s.Upper) - int(cnt.Upper); size > 0 {
+		bs = append(bs, rands.Bytes(size, size+3, upper)...)
 	}
 
-	if size := s.Lower - cnt.Lower; size > 0 {
-		bs = append(bs, rands.Bytes(int(size), int(size+3), lower())...)
+	if size := int(s.Lower) - int(cnt.Lower); size > 0 {
+		bs = append(bs, rands.Bytes(size, size+3, lower)...)
 	}
 
-	if size := s.Number - cnt.Number; size > 0 {
-		bs = append(bs, rands.Bytes(int(size), int(size+3), num())...)
+	if size := int(s.Number) - int(cnt.Number); size > 0 {
+		bs = append(bs, rands.Bytes(size, size+3, num)...)
 	}
 
 	return bs
@@ -70,16 +75,16 @@ func (s *Strength) Valid(pass string) bool {
 	}
 
 	cnt := Strength{}
-	for _, r := range pass {
+	for _, r := range []byte(pass) {
 		switch {
-		case unicode.IsPunct(r) || unicode.IsSymbol(r):
-			cnt.Punct++
-		case unicode.IsUpper(r):
+		case isUpper(r):
 			cnt.Upper++
-		case unicode.IsLower(r):
+		case isLower(r):
 			cnt.Lower++
-		case unicode.IsNumber(r):
+		case isNum(r):
 			cnt.Number++
+		case isPunct(r): // isPunct 性能最差，放在最后比较。
+			cnt.Punct++
 		}
 		cnt.Length++
 	}

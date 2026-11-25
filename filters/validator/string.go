@@ -24,7 +24,7 @@ import (
 // num 对数字的最小要求
 //
 // 详细文档可参考 [strength.Strength]。
-func Strength(length, upper, lower, punct, num int8) func(string) bool {
+func Strength(length, upper, lower, punct, num uint8) func(string) bool {
 	return (&strength.Strength{Length: length, Upper: upper, Lower: lower, Punct: punct, Number: num}).Valid
 }
 
