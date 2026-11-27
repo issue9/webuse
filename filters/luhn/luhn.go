@@ -24,7 +24,7 @@ func Build(prefix []byte) []byte {
 		panic("prefix 包含了字符")
 	}
 
-	m := 10 - sum%10
+	m := (10 - sum%10) % 10
 	return append(prefix, byte(m)+'0')
 }
 
@@ -33,7 +33,7 @@ func Build(prefix []byte) []byte {
 func checksum(v []byte, alt bool) (sum int) {
 	for _, v0 := range slices.Backward(v) {
 		n := int(v0 - '0')
-		if n > 9 { // 非数字
+		if n > 9 || n < 0 { // 非数字
 			return -1
 		}
 
