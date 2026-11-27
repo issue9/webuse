@@ -75,6 +75,9 @@ func (rbac *RBAC[T]) NewResourceGroup(id string, title web.LocaleStringer) *Reso
 	if _, found := rbac.resourceGroups[id]; found {
 		panic(fmt.Sprintf("已经存在同名的资源组 %s", id))
 	}
+	if strings.ContainsRune(id, idSeparator) {
+		panic("参数 id 中不能包含 " + string(idSeparator))
+	}
 
 	res := &ResourceGroup[T]{
 		rbac:  rbac,

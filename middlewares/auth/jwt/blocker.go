@@ -37,7 +37,13 @@ type (
 		refreshTTL time.Duration
 		cache      web.Cache
 	}
+
+	emptyBlocker[T Claims] struct{}
 )
+
+func (b emptyBlocker[T]) BlockToken(string, bool) error { return nil }
+func (b emptyBlocker[T]) TokenIsBlocked(string) bool    { return false }
+func (b emptyBlocker[T]) ClaimsIsBlocked(T) bool        { return false }
 
 // NewCacheBlocker 声明基于 [web.Cache] 的 [Blocker] 实现
 //

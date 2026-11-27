@@ -6,13 +6,13 @@ require (
 	github.com/goccy/go-yaml v1.19.2
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/issue9/assert/v6 v6.0.1
-	github.com/issue9/cache v0.21.1
+	github.com/issue9/cache v0.22.0
 	github.com/issue9/events v0.10.0
-	github.com/issue9/logs/v7 v7.8.0
+	github.com/issue9/logs/v7 v7.9.0
 	github.com/issue9/mux/v10 v10.0.0-beta.6
 	github.com/issue9/rands/v3 v3.3.0
 	github.com/issue9/version v1.1.0
-	github.com/issue9/web v1.0.0-beta.1
+	github.com/issue9/web v1.0.0-beta.2
 	github.com/shirou/gopsutil/v4 v4.26.10
 	golang.org/x/net v0.63.0
 	golang.org/x/text v0.44.0
@@ -33,7 +33,7 @@ require (
 	github.com/issue9/scheduled v0.26.0 // indirect
 	github.com/issue9/sliceutil v0.19.0 // indirect
 	github.com/issue9/source v0.13.2 // indirect
-	github.com/issue9/term/v3 v3.5.1 // indirect
+	github.com/issue9/term/v3 v3.5.2 // indirect
 	github.com/issue9/unique/v2 v2.3.0 // indirect
 	github.com/jellydator/ttlcache/v3 v3.4.1 // indirect
 	github.com/lufia/plan9stats v0.0.0-20250827001030-24949be3fa54 // indirect

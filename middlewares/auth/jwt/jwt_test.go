@@ -99,6 +99,73 @@ func TestJWT_Middleware(t *testing.T) {
 	verifierMiddleware(a, s, ts, j)
 }
 
+func TestJWT_nilBlocker(t *testing.T) {
+	a := assert.New(t, false)
+	s, ts := testserver.New(a)
+
+	j := New[*testClaims](nil, func() *testClaims { return &testClaims{} }, time.Hour, 2*time.Hour, nil)
+	j.AddHMAC("hmac", jwt.SigningMethodHS256, []byte("secret"))
+
+	r := s.Routers().New("default", nil)
+	r.Post("/login", func(ctx *web.Context) web.Responser {
+		return j.Render(ctx, http.StatusCreated, &testClaims{ID: 1, Created: ctx.Begin()})
+	})
+	r.Get("/info", func(ctx *web.Context) web.Responser {
+		claims, found := j.GetInfo(ctx)
+		if !found {
+			return ctx.Problem(problems.Unauthorized)
+		}
+		return web.OK(claims.ID)
+	}, j)
+	r.Delete("/logout", func(ctx *web.Context) web.Responser {
+		if err := j.Logout(ctx); err != nil {
+			return ctx.Log(err, problems.InternalServerError)
+		}
+		return web.NoContent()
+	}, j)
+
+	defer s.Close(0)
+
+	var tokens token.Response
+	ts.Post("/login").
+		Do().
+		Status(http.StatusCreated).
+		BodyFunc(func(a *assert.Assertion, body []byte) {
+			a.NotError(json.Unmarshal(body, &tokens)).
+				NotEmpty(tokens.AccessToken).
+				NotEmpty(tokens.RefreshToken)
+		})
+
+	ts.Get("/info").
+		Header(header.Authorization, auth.BearerToken(tokens.AccessToken)).
+		Do().
+		Status(http.StatusOK)
+
+	ts.Delete("/logout").
+		Header(header.Authorization, auth.BearerToken(tokens.AccessToken)).
+		Do().
+		Status(http.StatusNoContent)
+
+	// With a nil blocker, logout is a no-op as documented.
+	ts.Get("/info").
+		Header(header.Authorization, auth.BearerToken(tokens.AccessToken)).
+		Do().
+		Status(http.StatusOK)
+
+	// Refresh tokens are not revoked when blocking is disabled.
+	for range 2 {
+		ts.Get("/info").
+			Header(header.Authorization, auth.BearerToken(tokens.RefreshToken)).
+			Do().
+			Status(http.StatusOK)
+	}
+
+	ts.Delete("/logout").
+		Header(header.Authorization, auth.BearerToken(tokens.RefreshToken)).
+		Do().
+		Status(http.StatusNoContent)
+}
+
 func readFile(a *assert.Assertion, fsys fs.FS, public, private string) ([]byte, []byte) {
 	pub, err := fs.ReadFile(fsys, public)
 	a.NotError(err).NotEmpty(pub)

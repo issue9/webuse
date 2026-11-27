@@ -62,19 +62,26 @@ func NewWhite() IPLister { return &white{common: newCommon()} }
 func NewBlack() IPLister { return &black{common: newCommon()} }
 
 func (l *common) Set(ip ...string) {
+	if len(ip) == 0 {
+		l.list = nil
+		l.wildcard = nil
+		return
+	}
+
 	for _, i := range ip {
 		if before, ok := strings.CutSuffix(i, "/*"); ok {
 			i = before
 
-			if slices.Index(l.wildcard, i) < 0 {
+			if !slices.Contains(l.wildcard, i) {
 				l.wildcard = append(l.wildcard, i)
 			}
 		} else {
-			if slices.Index(l.list, i) < 0 {
+			if !slices.Contains(l.list, i) {
 				l.list = append(l.list, i)
 			}
 		}
 	}
+
 }
 
 func (l *common) List() []string {

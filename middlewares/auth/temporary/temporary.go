@@ -92,7 +92,13 @@ func (t *Temporary[T]) Middleware(next web.HandlerFunc, method, _, _ string) web
 		}
 
 		var v T
-		err := t.cache.Get(token, &v)
+		var err error
+		if t.once {
+			err = t.cache.Pop(token, &v)
+		} else {
+			err = t.cache.Get(token, &v)
+		}
+
 		switch {
 		case errors.Is(err, cache.ErrCacheMiss()):
 			return ctx.Problem(t.unauthProblemID)
@@ -101,12 +107,6 @@ func (t *Temporary[T]) Middleware(next web.HandlerFunc, method, _, _ string) web
 		default:
 			mauth.Set(ctx, v)
 			ctx.SetVar(tokenContext, token)
-
-			if t.once {
-				if err := t.cache.Delete(token); err != nil {
-					ctx.Server().Logs().ERROR().Error(err) // 只记录错误，不反馈给客户端。
-				}
-			}
 
 			return next(ctx)
 		}

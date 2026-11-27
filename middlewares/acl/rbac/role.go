@@ -109,9 +109,9 @@ func (g *RoleGroup[T]) NewRole(name, desc, parent string) (*Role[T], error) {
 		Users:     make([]T, 0, 10),
 	}
 
-	g.rolesMux.RLock()
+	g.rolesMux.Lock()
 	g.roles[role.ID] = role
-	g.rolesMux.RUnlock()
+	g.rolesMux.Unlock()
 
 	if err := g.rbac.store.Add(g.id, role); err != nil {
 		return nil, err
@@ -263,13 +263,16 @@ func (role *Role[T]) Unlink(uid T) error {
 func (role *Role[T]) IsDescendant(rid string) bool {
 	role.group.rolesMux.RLock()
 	defer role.group.rolesMux.RUnlock()
+	return role.isDescendant(rid)
+}
 
+func (role *Role[T]) isDescendant(rid string) bool {
 	for _, r := range role.group.roles {
 		if r.Parent != role.ID {
 			continue
 		}
 
-		if r.ID == rid || r.IsDescendant(rid) {
+		if r.ID == rid || r.isDescendant(rid) {
 			return true
 		}
 	}
