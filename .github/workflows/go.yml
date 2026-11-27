@@ -26,7 +26,7 @@ jobs:
 
       - name: Test
         env:
-          LANG: en
+          LANGUAGE: en
         run: go test -p=1 -parallel=1 -v -coverprofile='coverage.txt' -covermode=atomic ./...
 
       - name: Upload Coverage report
