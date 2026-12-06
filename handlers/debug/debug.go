@@ -61,7 +61,7 @@ func New(name string, notExists problems.ID) web.HandlerFunc {
 			r.URL.Path = "/debug/pprof/" + strings.TrimPrefix(p, "/pprof/")
 			pprof.Index(ctx, r)
 		case p == "/":
-			// ctx.SetMimetype(header.HTML) SetMimetype 需要在 Codec 中已经正确设置
+			// ctx.SetMediaType(header.HTML) SetmediaType 需要在 Codec 中已经正确设置
 			ctx.Header().Set(header.ContentType, header.HTML)
 			if _, err := ctx.Write(debugHtml); err != nil {
 				ctx.Logs().ERROR().Error(err)

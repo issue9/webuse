@@ -9,7 +9,8 @@ import (
 	"os"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/logs/v7"
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/web"
 	"github.com/issue9/web/negotiation"
@@ -25,7 +26,7 @@ func New(a *assert.Assertion) (*web.Server, startuptest.Startup) {
 		Startup: ts,
 		Negotiation: negotiation.New[*web.Context](language.SimplifiedChinese, nil).
 			AddCodec(codecs.NewJSON(), header.JSON, "application/problem+json", "", negotiation.PatchKindNone),
-		Logs: logs.New(logs.NewTermHandler(os.Stderr, nil)),
+		Logs: logs.New(handlers.NewTerm(os.Stderr, nil, "")),
 	})
 	a.NotError(err).NotNil(s)
 

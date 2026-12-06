@@ -15,7 +15,7 @@ import (
 	"github.com/issue9/webuse/v7/internal/testserver"
 )
 
-func TestMimetype(t *testing.T) {
+func TestMediaType(t *testing.T) {
 	a := assert.New(t, false)
 	s, ts := testserver.New(a)
 
