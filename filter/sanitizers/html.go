@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package sanitizer
+package sanitizers
 
 import (
 	"bufio"

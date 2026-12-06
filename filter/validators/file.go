@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package validator
+package validators
 
 import (
 	"errors"

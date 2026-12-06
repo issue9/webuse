@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package validator
+package validators
 
 import (
 	"strings"
@@ -10,8 +10,8 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/issue9/web/filter/validators"
-	"github.com/issue9/webuse/v7/filters/luhn"
-	"github.com/issue9/webuse/v7/filters/strength"
+	"github.com/issue9/webuse/v7/filter/luhn"
+	"github.com/issue9/webuse/v7/filter/strength"
 	"github.com/issue9/webuse/v7/internal/isbn"
 )
 

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Package sanitizer 内容修正工具
-package sanitizer
+// Package sanitizers 内容修正工具
+package sanitizers
 
 import (
 	"crypto/md5"
