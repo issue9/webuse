@@ -1,13 +1,17 @@
-// SPDX-FileCopyrightText: 2022-2024 caixw
+// SPDX-FileCopyrightText: 2022-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
-package isbn
+package validators
 
 import "bytes"
 
-// IsValid 判断是否为合法的 ISBN10 和 ISBN13 串号
-func IsValid(val []byte) bool {
+// ISBN 判断是否为合法的 [ISBN] 串号
+//
+// 可以同时判断 [ISBN10] 和 [ISBN13]
+//
+// [ISBN]: https://zh.wikipedia.org/wiki/%E5%9B%BD%E9%99%85%E6%A0%87%E5%87%86%E4%B9%A6%E5%8F%B7
+func ISBN(val []byte) bool {
 	if bytes.IndexByte(val, '-') > -1 {
 		val = eraseMinus(val)
 	}

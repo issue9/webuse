@@ -12,7 +12,6 @@ import (
 	"github.com/issue9/web/filter/validators"
 	"github.com/issue9/webuse/v7/filter/luhn"
 	"github.com/issue9/webuse/v7/filter/strength"
-	"github.com/issue9/webuse/v7/internal/isbn"
 )
 
 // Strength 声明密码强度的验证对象
@@ -27,17 +26,6 @@ import (
 func Strength(length, upper, lower, punct, num uint8) func(string) bool {
 	return (&strength.Strength{Length: length, Upper: upper, Lower: lower, Punct: punct, Number: num}).Valid
 }
-
-// ISBN 判断是否为合法的 [ISBN] 串号
-//
-// 可以同时判断 [ISBN10] 和 [ISBN13]
-//
-// [ISBN]: https://zh.wikipedia.org/wiki/%E5%9B%BD%E9%99%85%E6%A0%87%E5%87%86%E4%B9%A6%E5%8F%B7
-func ISBN(val string) bool { return isbn.IsValid([]byte(val)) }
-
-func ISBN10(val string) bool { return isbn.ISBN10([]byte(val)) }
-
-func ISBN13(val string) bool { return isbn.ISBN13([]byte(val)) }
 
 // BankCard 是否为正确的银行卡号
 func BankCard(val string) bool { return Luhn(val) }
