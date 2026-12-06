@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: 2015-2024 caixw
+// SPDX-FileCopyrightText: 2015-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
-//go:generate web locale -l=und -m -f=yaml ./
-//go:generate web update-locale -src=./locales/und.yaml -dest=./locales/zh.yaml
+//go:generate gomsgs extract -l=und -m -f=yaml ./
+//go:generate gomsgs update -src=./locales/und.yaml -dest=./locales/zh.yaml
 
 // Package webuse 适用 [web] 的中间件、插件和一些常用的路由函数
 //

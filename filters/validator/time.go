@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024-2025 caixw
+// SPDX-FileCopyrightText: 2024-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -13,11 +13,7 @@ func Timezone(tz string) bool {
 }
 
 // Before 判断时间是否在 t 之前
-func Before(t time.Time) func(time.Time) bool {
-	return func(v time.Time) bool { return v.Before(t) }
-}
+func Before(t time.Time) func(time.Time) bool { return func(v time.Time) bool { return v.Before(t) } }
 
 // After 判断时间是否在 t 之后
-func After(t time.Time) func(time.Time) bool {
-	return func(v time.Time) bool { return v.After(t) }
-}
+func After(t time.Time) func(time.Time) bool { return func(v time.Time) bool { return v.After(t) } }
