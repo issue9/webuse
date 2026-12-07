@@ -5,7 +5,7 @@
 // Package rbac RBAC 的简单实现
 //
 //	rbac := rbac.New(...)
-//	group := rbac.NewGroup("user", web.Phrase("user"))
+//	group := rbac.NewResourceGroup("user", web.Phrase("user"))
 //
 //	view := group.New("view", web.Phrase("view info")) // 返回判断权限的中间件
 //	del := group.New("del", web.Phrase("delete user")) // 返回判断权限的中间件

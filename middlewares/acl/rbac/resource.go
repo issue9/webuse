@@ -54,12 +54,11 @@ type RoleResources struct {
 
 // resourceExists 指定的资源 ID 是否存在
 func (rbac *RBAC[T]) resourceExists(id string) bool {
-	index := strings.IndexByte(id, idSeparator)
-	if index < 0 {
+	gid, _, ok := strings.Cut(id, "_")
+	if !ok {
 		return false
 	}
 
-	gid := id[:index]
 	if g, found := rbac.resourceGroups[gid]; found {
 		_, f := g.items[id]
 		return f

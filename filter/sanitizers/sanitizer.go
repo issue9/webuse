@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Package sanitizers 内容修正工具
+// Package sanitizers 提供不怎么常用的修正函数
 package sanitizers
 
 import (

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+// Package strength 提供密码强度的生成和验证
 package strength
 
 import (
